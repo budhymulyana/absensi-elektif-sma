@@ -1,0 +1,3051 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Absensi Elektif SMA Santa Laurensia</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase Compat SDK v10 (App & Cloud Firestore) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- HTML5 QR Code Scanner & QR Code Generator -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-indigo-700 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-2.5 min-w-0">
+                <div class="bg-white/20 p-2 rounded-xl backdrop-blur-sm shrink-0">
+                    <i data-lucide="clipboard-check" class="w-6 h-6 text-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-bold text-sm sm:text-lg leading-tight truncate">Absensi Elektif SMA Santa Laurensia</h1>
+                    <div class="flex items-center space-x-1.5 text-xs text-indigo-100 mt-0.5">
+                        <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+                        <span id="connection-text">Mode Demo</span>
+                        <span class="opacity-60">•</span>
+                        <span id="role-badge" class="font-semibold text-amber-200">Pelatih</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center space-x-1.5 shrink-0">
+                <button onclick="openCoachGuideModal()" title="Buka Panduan Penggunaan untuk Pelatih" class="bg-amber-400 hover:bg-amber-500 text-slate-900 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 transition shadow-sm">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                    <span>Panduan</span>
+                </button>
+                <button onclick="contactPicWhatsApp()" title="Hubungi PIC Elektif via WhatsApp" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1 transition shadow-sm">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">WA PIC</span>
+                </button>
+                <button id="btn-db-settings" onclick="openSettingsModal()" class="hidden bg-indigo-800/80 hover:bg-indigo-800 text-white px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center space-x-1 border border-indigo-500/40 transition">
+                    <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Database</span>
+                </button>
+                <button id="btn-admin-auth" onclick="toggleAdminAuth()" class="bg-white/15 hover:bg-white/25 text-white px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center space-x-1 border border-white/20 transition">
+                    <i id="icon-admin-auth" data-lucide="lock" class="w-3.5 h-3.5"></i>
+                    <span id="label-admin-auth" class="hidden sm:inline">Admin</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="max-w-3xl mx-auto px-2 flex border-t border-indigo-600/60 overflow-x-auto no-scrollbar">
+            <button id="tab-absen" onclick="switchTab('absen')" class="flex-1 min-w-[78px] py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-white text-white flex items-center justify-center space-x-1.5 transition">
+                <i data-lucide="user-check" class="w-4 h-4"></i>
+                <span>Absen</span>
+            </button>
+            <button id="tab-rekap" onclick="switchTab('rekap')" class="flex-1 min-w-[78px] py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white flex items-center justify-center space-x-1.5 transition">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                <span>Rekap</span>
+            </button>
+            <button id="tab-nilai" onclick="switchTab('nilai')" class="flex-1 min-w-[78px] py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white flex items-center justify-center space-x-1.5 transition">
+                <i data-lucide="award" class="w-4 h-4"></i>
+                <span>Penilaian</span>
+            </button>
+            <button id="tab-pantau" onclick="switchTab('pantau')" class="hidden flex-1 min-w-[78px] py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white flex items-center justify-center space-x-1.5 transition">
+                <i data-lucide="activity" class="w-4 h-4"></i>
+                <span>Pantau</span>
+            </button>
+            <button id="tab-kelola" onclick="switchTab('kelola')" class="hidden flex-1 min-w-[78px] py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white flex items-center justify-center space-x-1.5 transition">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                <span>Kelola</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl shadow-lg text-sm font-medium text-white bg-slate-900/95 backdrop-blur-sm flex items-center space-x-2 max-w-[90vw] transition-all">
+        <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="toast-message">Berhasil disimpan</span>
+    </div>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-4 pb-28 space-y-4">
+
+        <!-- ==================== HALAMAN 1: ABSENSI HARIAN ==================== -->
+        <section id="view-absen" class="space-y-4 animate-fade-in">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="select-cabang-absen" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Cabang Elektif</label>
+                        <select id="select-cabang-absen" onchange="onBranchChange('absen')" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 p-3 font-semibold">
+                        </select>
+                    </div>
+                    <div>
+                        <label for="select-hari-absen" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Kelompok Hari</label>
+                        <select id="select-hari-absen" onchange="loadAttendanceData()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 p-3 font-semibold">
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <label for="input-tanggal-absen" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Tanggal Latihan (Otomatis)</label>
+                        <span id="absen-saved-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold"></span>
+                    </div>
+                    <input type="date" id="input-tanggal-absen" onchange="loadAttendanceData()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 p-3 font-medium">
+                </div>
+
+                <div class="text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center space-x-1.5">
+                        <i data-lucide="user-cog" class="w-3.5 h-3.5 text-indigo-600"></i>
+                        <span>Pelatih: <b id="coach-name-label">-</b></span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <div class="flex items-center space-x-1.5 text-emerald-700">
+                            <i data-lucide="headphones" class="w-3.5 h-3.5"></i>
+                            <span>PIC Hari Ini: <b id="pic-day-label">-</b></span>
+                        </div>
+                        <button id="btn-lock-absen" onclick="lockCurrentBranchAccess('absen')" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1 px-2 rounded-lg flex items-center space-x-1 transition">
+                            <i data-lucide="lock" class="w-3 h-3"></i>
+                            <span>Kunci</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">Hadir: <b id="count-hadir">0</b></span>
+                        <span class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 font-semibold">Izin: <b id="count-izin">0</b></span>
+                        <span class="px-2 py-1 rounded-lg bg-sky-50 text-sky-700 font-semibold">Sakit: <b id="count-sakit">0</b></span>
+                        <span class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold">Alpha: <b id="count-alpha">0</b></span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-scan-qr-absen" onclick="openQrScannerModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-1.5 px-3 rounded-xl flex items-center space-x-1.5 shadow-sm transition">
+                            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                            <span>Scan QR</span>
+                        </button>
+                        <button id="btn-hadir-semua" onclick="markAllPresent()" class="text-indigo-600 hover:text-indigo-800 font-semibold py-1.5 px-2 rounded-xl hover:bg-indigo-50 transition">
+                            Hadir Semua
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gerbang Verifikasi Pelatih Cabang (Absensi Harian) -->
+            <div id="absen-auth-gate" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-amber-200 text-center space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                </div>
+                <div class="space-y-1">
+                    <h3 class="font-bold text-base text-slate-800">Akses Terbatas Absensi Cabang <span id="absen-gate-branch" class="text-indigo-600">-</span></h3>
+                    <p class="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                        Hanya pelatih cabang <b id="absen-gate-branch-2">-</b> (<span id="absen-gate-coach">-</span>) atau Admin yang dapat melihat daftar siswa dan mengisi absensi cabang ini.
+                    </p>
+                </div>
+                <div class="max-w-xs mx-auto space-y-2 pt-1">
+                    <input type="password" id="input-pin-verify-absen" onkeydown="if(event.key==='Enter') verifyBranchCoachPin('absen')" placeholder="Masukkan PIN Cabang..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-center text-sm font-bold tracking-widest focus:ring-2 focus:ring-indigo-500">
+                    <button onclick="verifyBranchCoachPin('absen')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition shadow-sm">
+                        Buka Absensi Cabang
+                    </button>
+                    <p class="text-[11px] text-slate-400">PIN cabang diperoleh dari Admin / PIC Elektif</p>
+                </div>
+            </div>
+
+            <!-- Area Daftar Absensi Siswa & Catatan Harian -->
+            <div id="absen-content-area" class="space-y-4">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="input-search-absen" oninput="filterAttendanceList()" placeholder="Cari cepat nama siswa atau kelas (mis: 10A)..." class="w-full bg-white border border-slate-200/90 text-slate-800 text-sm rounded-2xl pl-10 pr-9 py-2.5 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <button id="btn-clear-search-absen" onclick="clearSearchInput('absen')" class="hidden text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div id="student-attendance-list" class="space-y-2.5">
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-2">
+                    <label for="input-catatan-harian" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Catatan / Jurnal Latihan Hari Ini</label>
+                    <textarea id="input-catatan-harian" rows="3" placeholder="Tuliskan materi latihan, kendala lapangan, atau catatan khusus siswa..." class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 p-3"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button onclick="saveDailyAttendance()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-4 rounded-2xl shadow-lg shadow-indigo-600/20 flex items-center justify-center space-x-2 transition">
+                        <i data-lucide="save" class="w-5 h-5"></i>
+                        <span>Simpan Absensi</span>
+                    </button>
+                    <button onclick="sendAttendanceReportToPicWa()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-4 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center space-x-2 transition">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                        <span>Laporan WA PIC</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== HALAMAN 2: REKAPITULASI BULANAN ==================== -->
+        <section id="view-rekap" class="hidden space-y-4 animate-fade-in">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Cabang Elektif</label>
+                        <select id="select-cabang-rekap" onchange="onBranchChange('rekap')" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl p-3 font-semibold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Kelompok Hari</label>
+                        <select id="select-hari-rekap" onchange="generateMonthlyRecap()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl p-3 font-semibold"></select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Dari Bulan</label>
+                        <input type="month" id="input-bulan-rekap-start" onchange="generateMonthlyRecap()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl p-3 font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Sampai Bulan</label>
+                        <input type="month" id="input-bulan-rekap-end" onchange="generateMonthlyRecap()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl p-3 font-medium">
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center space-x-2">
+                        <span id="rekap-coach-label" class="text-slate-600 font-medium">Pelatih: -</span>
+                        <span id="rekap-period-badge" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[11px]"></span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button id="btn-lock-rekap" onclick="lockCurrentBranchAccess('rekap')" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1.5 px-3 rounded-xl flex items-center space-x-1 transition">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                            <span>Kunci</span>
+                        </button>
+                        <button id="btn-export-rekap" onclick="exportRekapCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-1.5 px-3 rounded-xl flex items-center space-x-1.5 transition shadow-sm">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Unduh CSV</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="rekap-auth-gate" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-amber-200 text-center space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                </div>
+                <div class="space-y-1">
+                    <h3 class="font-bold text-base text-slate-800">Akses Terbatas Rekap Cabang <span id="rekap-gate-branch" class="text-indigo-600">-</span></h3>
+                    <p class="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                        Hanya pelatih cabang <b id="rekap-gate-branch-2">-</b> (<span id="rekap-gate-coach">-</span>) atau Admin yang dapat melihat rekap absensi cabang ini.
+                    </p>
+                </div>
+                <div class="max-w-xs mx-auto space-y-2 pt-1">
+                    <input type="password" id="input-pin-verify-rekap" onkeydown="if(event.key==='Enter') verifyBranchCoachPin('rekap')" placeholder="Masukkan PIN Cabang..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-center text-sm font-bold tracking-widest focus:ring-2 focus:ring-indigo-500">
+                    <button onclick="verifyBranchCoachPin('rekap')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition shadow-sm">
+                        Buka Rekap Cabang
+                    </button>
+                    <p class="text-[11px] text-slate-400">PIN cabang diperoleh dari Admin / PIC Elektif</p>
+                </div>
+            </div>
+
+            <div id="rekap-content-area" class="space-y-4">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                                    <th class="px-4 py-3 font-bold">Siswa</th>
+                                    <th class="px-2 py-3 text-center font-bold text-emerald-600">H</th>
+                                    <th class="px-2 py-3 text-center font-bold text-amber-600">I</th>
+                                    <th class="px-2 py-3 text-center font-bold text-sky-600">S</th>
+                                    <th class="px-2 py-3 text-center font-bold text-rose-600">A</th>
+                                    <th class="px-3 py-3 text-right font-bold">%</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rekap-table-body" class="divide-y divide-slate-100">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Riwayat Catatan Latihan</h3>
+                    <div id="rekap-notes-list" class="space-y-2">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== HALAMAN 3: PENILAIAN SEMESTER ==================== -->
+        <section id="view-nilai" class="hidden space-y-4 animate-fade-in">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Jenis Penilaian</label>
+                        <select id="select-jenis-nilai" onchange="onGradeFilterChange()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl p-3 font-semibold">
+                            <option value="Penilaian Mid Semester">Penilaian Mid Semester</option>
+                            <option value="Penilaian Akhir Semester">Penilaian Akhir Semester</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Cabang Elektif</label>
+                        <select id="select-cabang-nilai" onchange="onBranchChange('nilai')" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl p-3 font-semibold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Kelompok Hari</label>
+                        <select id="select-hari-nilai" onchange="onGradeFilterChange()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl p-3 font-semibold"></select>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center space-x-2">
+                        <span id="nilai-coach-label" class="text-slate-600 font-medium">Pelatih: -</span>
+                        <span id="nilai-lock-badge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">Terkunci</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-lock-nilai" onclick="lockCurrentBranchAccess('nilai')" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2 px-3 rounded-xl flex items-center space-x-1.5 transition">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                            <span>Kunci Kembali</span>
+                        </button>
+                        <button id="btn-template-nilai" onclick="downloadGradeTemplate()" class="hidden bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2 px-3 rounded-xl flex items-center space-x-1.5 transition shadow-sm">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            <span>Template</span>
+                        </button>
+                        <label id="btn-import-nilai" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-3 rounded-xl flex items-center space-x-1.5 cursor-pointer transition shadow-sm">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>Import CSV</span>
+                            <input type="file" id="input-csv-grades" accept=".csv" onchange="handleImportGradesCSV(event)" class="hidden">
+                        </label>
+                        <button id="btn-export-nilai-rekap" onclick="downloadGradeRecap()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-3 rounded-xl flex items-center space-x-1.5 transition shadow-sm">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Unduh Rekap</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="nilai-auth-gate" class="bg-white p-6 rounded-2xl shadow-sm border border-amber-200 text-center space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                </div>
+                <div class="space-y-1">
+                    <h3 class="font-bold text-base text-slate-800">Akses Terbatas Penilaian Cabang <span id="gate-branch-name" class="text-indigo-600">-</span></h3>
+                    <p class="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                        Hanya pelatih cabang <b id="gate-branch-name-2">-</b> (<span id="gate-coach-name">-</span>) atau Admin yang dapat mengakses input nilai dan rekap penilaian cabang ini.
+                    </p>
+                </div>
+                <div class="max-w-xs mx-auto space-y-2 pt-1">
+                    <input type="password" id="input-pin-verify-nilai" onkeydown="if(event.key==='Enter') verifyBranchCoachPin('nilai')" placeholder="Masukkan PIN Cabang..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-center text-sm font-bold tracking-widest focus:ring-2 focus:ring-indigo-500">
+                    <button onclick="verifyBranchCoachPin('nilai')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition shadow-sm">
+                        Buka Penilaian Cabang
+                    </button>
+                    <p class="text-[11px] text-slate-400">PIN cabang diperoleh dari Admin / PIC Elektif</p>
+                </div>
+            </div>
+
+            <div id="nilai-content-area" class="hidden space-y-4">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="input-search-nilai" oninput="renderGradesTable()" placeholder="Cari cepat nama siswa atau kelas pada daftar nilai..." class="w-full bg-white border border-slate-200/90 text-slate-800 text-sm rounded-2xl pl-10 pr-9 py-2.5 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <button id="btn-clear-search-nilai" onclick="clearSearchInput('nilai')" class="hidden text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 uppercase text-slate-500">
+                                    <th class="px-3 py-3 font-bold">No</th>
+                                    <th class="px-3 py-3 font-bold">Nama Siswa</th>
+                                    <th class="px-2 py-3 font-bold">Kelas</th>
+                                    <th class="px-1 py-3 text-center font-bold">N1</th>
+                                    <th class="px-1 py-3 text-center font-bold">N2</th>
+                                    <th class="px-1 py-3 text-center font-bold">N3</th>
+                                    <th class="px-1 py-3 text-center font-bold">N4</th>
+                                    <th class="px-1 py-3 text-center font-bold">N5</th>
+                                    <th class="px-1 py-3 text-center font-bold">N6</th>
+                                    <th class="px-2.5 py-3 text-center font-bold text-indigo-700">Rata2</th>
+                                    <th class="px-2.5 py-3 text-center font-bold">Pred</th>
+                                </tr>
+                            </thead>
+                            <tbody id="nilai-preview-body" class="divide-y divide-slate-100">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <button onclick="saveBranchGrades()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-4 rounded-2xl shadow-lg shadow-indigo-600/20 flex items-center justify-center space-x-2 transition">
+                    <i data-lucide="save" class="w-5 h-5"></i>
+                    <span>Simpan Nilai Siswa</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== HALAMAN 4: PANTAU HARI INI (KHUSUS ADMIN / PIC) ==================== -->
+        <section id="view-pantau" class="hidden space-y-4 animate-fade-in">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                            <i data-lucide="activity" class="w-4 h-4 text-indigo-600"></i>
+                            <span>Monitoring Kepatuhan Absensi Pelatih</span>
+                        </h2>
+                        <p class="text-xs text-slate-500">Pantau cabang mana saja yang sudah dan belum mengisi absensi pada tanggal terpilih.</p>
+                    </div>
+                    <button onclick="renderMonitoringDashboard()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-2 rounded-xl flex items-center space-x-1 transition">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Tanggal Pantau</label>
+                        <input type="date" id="input-tanggal-pantau" onchange="onMonitorDateChange()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl p-2.5 font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Filter Hari Jadwal</label>
+                        <select id="select-hari-pantau" onchange="renderMonitoringDashboard()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl p-2.5 font-semibold">
+                            <option value="ALL">Semua Hari</option>
+                            <option value="Senin">Senin</option>
+                            <option value="Selasa">Selasa</option>
+                            <option value="Rabu">Rabu</option>
+                            <option value="Jumat">Jumat</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 pt-1 text-center text-xs">
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                        <div class="text-slate-500">Total Kelompok</div>
+                        <div id="monitor-total-groups" class="text-base font-bold text-slate-800 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200/80">
+                        <div class="text-emerald-700">Sudah Absen</div>
+                        <div id="monitor-done-groups" class="text-base font-bold text-emerald-700 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-rose-50 p-2.5 rounded-xl border border-rose-200/80">
+                        <div class="text-rose-700">Belum Absen</div>
+                        <div id="monitor-pending-groups" class="text-base font-bold text-rose-700 mt-0.5">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="monitor-groups-list" class="space-y-2.5">
+            </div>
+        </section>
+
+        <!-- ==================== HALAMAN 5: KELOLA CABANG & SISWA (KHUSUS ADMIN) ==================== -->
+        <section id="view-kelola" class="hidden space-y-4 animate-fade-in">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <h2 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                    <i data-lucide="folder-plus" class="w-4 h-4 text-indigo-600"></i>
+                    <span>1. Tambah Kelompok Cabang & Hari Latihan</span>
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input type="text" id="input-new-branch" placeholder="Nama Cabang (mis: Badminton)" class="bg-slate-50 border border-slate-300 text-sm rounded-xl p-2.5">
+                    <select id="select-new-day" class="bg-slate-50 border border-slate-300 text-sm rounded-xl p-2.5">
+                        <option value="Senin">Senin</option>
+                        <option value="Selasa">Selasa</option>
+                        <option value="Rabu">Rabu</option>
+                        <option value="Jumat">Jumat</option>
+                    </select>
+                    <input type="text" id="input-new-coach" placeholder="Nama Pelatih" class="bg-slate-50 border border-slate-300 text-sm rounded-xl p-2.5">
+                </div>
+                <button onclick="addNewGroup()" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition">
+                    + Simpan Kelompok Elektif
+                </button>
+                <div id="manage-groups-list" class="pt-2 border-t border-slate-100 space-y-1.5">
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <h2 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                    <i data-lucide="key-round" class="w-4 h-4 text-amber-600"></i>
+                    <span>2. Atur PIN Akses Pelatih per Cabang (Tersinkron ke Database)</span>
+                </h2>
+                <p class="text-xs text-slate-500">PIN cabang langsung tersimpan di Supabase sehingga otomatis berlaku di seluruh HP pelatih (default: <b>0000</b>).</p>
+                <div id="manage-branch-pins-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-indigo-600"></i>
+                        <span>3. Kelola Siswa & Import CSV</span>
+                    </h2>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openPrintQrCardsModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-1.5 px-3 rounded-xl flex items-center space-x-1 transition shadow-sm">
+                            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                            <span>Kartu QR Siswa</span>
+                        </button>
+                        <button onclick="downloadStudentCSVTemplate()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-1.5 px-3 rounded-xl transition">
+                            Template CSV
+                        </button>
+                        <label class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-1.5 px-3 rounded-xl cursor-pointer transition">
+                            <span>Import CSV</span>
+                            <input type="file" id="input-csv-students" accept=".csv" onchange="handleImportStudentsCSV(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Cabang Tujuan</label>
+                        <select id="select-cabang-manage" onchange="onBranchChange('manage')" class="w-full bg-slate-50 border border-slate-300 text-sm rounded-xl p-2.5 font-semibold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Kelompok Hari Tujuan</label>
+                        <select id="select-hari-manage" onchange="renderManageStudents()" class="w-full bg-slate-50 border border-slate-300 text-sm rounded-xl p-2.5 font-semibold"></select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <input type="text" id="input-new-student-name" placeholder="Nama Lengkap Siswa" class="sm:col-span-2 bg-slate-50 border border-slate-300 text-sm rounded-xl p-2.5">
+                    <select id="select-new-student-gender" class="bg-slate-50 border border-slate-300 text-sm rounded-xl p-2.5">
+                        <option value="L">Laki-laki (L)</option>
+                        <option value="P">Perempuan (P)</option>
+                    </select>
+                    <input type="text" id="input-new-student-class" placeholder="Kelas (mis: 10A)" class="bg-slate-50 border border-slate-300 text-sm rounded-xl p-2.5">
+                </div>
+                <button onclick="addNewStudent()" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition">
+                    + Tambah Siswa
+                </button>
+
+                <div id="manage-students-list" class="pt-2 border-t border-slate-100 divide-y divide-slate-100">
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MODAL PANDUAN PENGGUNAAN PELATIH ==================== -->
+    <div id="modal-coach-guide" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-2xl my-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 sticky top-0 bg-white z-10">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="book-open" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-slate-800">Panduan Penggunaan Pelatih</h3>
+                        <p class="text-[11px] text-slate-500">Absensi & Penilaian Elektif SMA Santa Laurensia</p>
+                    </div>
+                </div>
+                <button onclick="closeCoachGuideModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-700 leading-relaxed">
+                <div class="bg-indigo-50/70 border border-indigo-100 p-3.5 rounded-2xl space-y-1.5">
+                    <div class="font-bold text-indigo-800 flex items-center space-x-1.5 text-sm">
+                        <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center shrink-0">1</span>
+                        <span>Buka Akses Cabang dengan PIN</span>
+                    </div>
+                    <p>Pilih <b>Cabang Elektif</b> dan <b>Kelompok Hari</b> Anda (misal: <i>Badminton - Senin</i>). Masukkan <b>PIN Cabang</b> yang diberikan oleh Admin/PIC Elektif lalu tekan <b>Buka Absensi Cabang</b>. Demi keamanan, setiap pelatih hanya dapat mengakses cabang yang menjadi tugasnya.</p>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200/80 p-3.5 rounded-2xl space-y-1.5">
+                    <div class="font-bold text-slate-800 flex items-center space-x-1.5 text-sm">
+                        <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center shrink-0">2</span>
+                        <span>Isi Absensi Harian & Catatan Latihan</span>
+                    </div>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>Pastikan <b>Tanggal Latihan</b> sudah sesuai (otomatis terisi tanggal hari ini).</li>
+                        <li>Gunakan tombol <b>Scan QR</b> untuk memindai QR Code kartu siswa lewat kamera HP (otomatis tercatat <b>Hadir</b>), atau pilih status manual: <b class="text-emerald-700">Hadir</b>, <b class="text-amber-600">Izin</b>, <b class="text-sky-700">Sakit</b>, atau <b class="text-rose-600">Alpha</b>.</li>
+                        <li>Isi kolom <b>Catatan / Jurnal Latihan Hari Ini</b> (materi latihan atau kendala lapangan).</li>
+                    </ul>
+                </div>
+
+                <div class="bg-emerald-50/70 border border-emerald-200/80 p-3.5 rounded-2xl space-y-1.5">
+                    <div class="font-bold text-emerald-900 flex items-center space-x-1.5 text-sm">
+                        <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] flex items-center justify-center shrink-0">3</span>
+                        <span>Simpan Absensi & Lapor WA ke PIC Hari Ini</span>
+                    </div>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>Tekan tombol biru <b>Simpan Absensi</b> di bagian bawah layar hingga muncul notifikasi berhasil.</li>
+                        <li>Tekan tombol hijau <b>Laporan WA PIC</b> di sebelahnya untuk otomatis mengirimkan ringkasan kehadiran (termasuk nama siswa yang Izin/Sakit/Alpha) ke WhatsApp PIC yang bertugas pada hari tersebut.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200/80 p-3.5 rounded-2xl space-y-1.5">
+                    <div class="font-bold text-slate-800 flex items-center space-x-1.5 text-sm">
+                        <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center shrink-0">4</span>
+                        <span>Cek Rekap Kehadiran Multi-Bulan</span>
+                    </div>
+                    <p>Buka tab <b>Rekap</b> untuk melihat total kehadiran siswa dalam 1 bulan maupun rentang beberapa bulan (<b>Dari Bulan</b> s/d <b>Sampai Bulan</b>), serta unduh laporan dalam format Excel/CSV lewat tombol <b>Unduh CSV</b>.</p>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200/80 p-3.5 rounded-2xl space-y-1.5">
+                    <div class="font-bold text-slate-800 flex items-center space-x-1.5 text-sm">
+                        <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center shrink-0">5</span>
+                        <span>Input Penilaian Mid & Akhir Semester</span>
+                    </div>
+                    <p>Buka tab <b>Penilaian</b>, pilih <b>Penilaian Mid Semester</b> atau <b>Penilaian Akhir Semester</b>. Anda bisa mengetik nilai langsung pada kolom <b>N1–N6</b> (rata-rata dan predikat terhitung otomatis), atau klik <b>Template</b> untuk mengisi di Excel/Sheets lalu unggah kembali lewat <b>Import CSV</b>, kemudian tekan <b>Simpan Nilai Siswa</b>.</p>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 p-3 rounded-2xl flex items-start space-x-2 text-amber-900">
+                    <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <b>Tips Praktis di HP:</b> Tambahkan halaman ini ke Layar Utama HP (<i>Add to Home Screen</i>) agar dapat dibuka seperti aplikasi tanpa perlu mencari link berulang kali. Jika ada siswa baru/pindah cabang, hubungi PIC lewat tombol <b>WA PIC</b> di kanan atas.
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-1">
+                <button onclick="closeCoachGuideModal()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition">
+                    Saya Mengerti, Mulai Gunakan Aplikasi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL SCANNER QR CODE ABSENSI ==================== -->
+    <div id="modal-qr-scanner" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                        <i data-lucide="qr-code" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-800">Scan QR Code Absensi</h3>
+                        <p id="qr-scanner-group-label" class="text-[11px] text-slate-500">-</p>
+                    </div>
+                </div>
+                <button onclick="closeQrScannerModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between bg-amber-50 border border-amber-200/80 px-3 py-2 rounded-xl text-[11px] text-amber-900">
+                <span>Tip: Bisa atur siswa lain ke <b>Alpha</b> dulu agar yang di-scan otomatis menjadi <b>Hadir</b>.</span>
+                <button onclick="markAllAlphaForQr()" class="ml-2 shrink-0 bg-amber-600 hover:bg-amber-700 text-white font-bold px-2.5 py-1 rounded-lg">
+                    Set Alpha Dulu
+                </button>
+            </div>
+
+            <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 min-h-[250px] flex items-center justify-center">
+                <div id="qr-reader-container" class="w-full"></div>
+            </div>
+
+            <div id="qr-last-scanned-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-center text-xs text-slate-500">
+                Arahkan QR Code siswa ke kotak kamera di atas...
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="switchQrCameraFacing()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center space-x-1.5 transition">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Ganti Kamera</span>
+                </button>
+                <button onclick="closeQrScannerModal()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition">
+                    Selesai Scan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL CETAK KARTU QR CODE SISWA (ADMIN) ==================== -->
+    <div id="modal-print-qr" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl my-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 sticky top-0 bg-white z-10">
+                <div>
+                    <h3 class="font-bold text-base text-slate-800">Kartu QR Code Absensi Siswa</h3>
+                    <p id="print-qr-subtitle" class="text-xs text-slate-500">-</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="printQrCardsWindow()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center space-x-1.5 shadow-sm transition">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>Cetak / Simpan PDF</span>
+                    </button>
+                    <button onclick="closePrintQrCardsModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="qr-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LOGIN ADMIN ==================== -->
+    <div id="modal-admin-login" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-800 flex items-center space-x-2">
+                    <i data-lucide="shield" class="w-5 h-5 text-indigo-600"></i>
+                    <span>Login Mode Admin</span>
+                </h3>
+                <button onclick="closeAdminLoginModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500">Masukkan PIN Admin untuk mengelola database Supabase, data siswa, jadwal cabang, dan PIN pelatih.</p>
+            <input type="password" id="input-admin-pin-login" onkeydown="if(event.key==='Enter') verifyAdminPin()" placeholder="Masukkan PIN Admin..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-center text-base font-bold tracking-widest">
+            <button onclick="verifyAdminPin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm transition">
+                Masuk sebagai Admin
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL PENGATURAN SUPABASE & 4 PIC (ADMIN) ==================== -->
+    <div id="modal-settings" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl my-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-base text-slate-800 flex items-center space-x-2">
+                    <i data-lucide="database" class="w-5 h-5 text-indigo-600"></i>
+                    <span>Pengaturan Database & PIC (Admin)</span>
+                </h3>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">Supabase Project URL</label>
+                    <input type="text" id="input-supabase-url" placeholder="https://xyzcompany.supabase.co" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">Supabase Anon Public Key</label>
+                    <input type="password" id="input-supabase-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">Ganti PIN Admin (Default: 1234)</label>
+                    <input type="text" id="input-new-admin-pin" placeholder="PIN Admin baru (opsional)" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm">
+                </div>
+
+                <!-- Pengaturan 4 PIC Elektif Sesuai Hari -->
+                <div class="pt-2 border-t border-slate-100 space-y-2">
+                    <label class="block font-bold text-slate-700">Kontak WhatsApp 4 PIC Elektif (Sesuai Hari)</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+                            <span class="font-bold text-indigo-700">PIC Hari Senin</span>
+                            <input type="text" id="input-pic-name-Senin" placeholder="Nama PIC Senin" class="w-full bg-white border border-slate-300 rounded-lg p-1.5 text-xs">
+                            <input type="text" id="input-pic-wa-Senin" placeholder="No. WA (0812...)" class="w-full bg-white border border-slate-300 rounded-lg p-1.5 text-xs">
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+                            <span class="font-bold text-indigo-700">PIC Hari Selasa</span>
+                            <input type="text" id="input-pic-name-Selasa" placeholder="Nama PIC Selasa" class="w-full bg-white border border-slate-300 rounded-lg p-1.5 text-xs">
+                            <input type="text" id="input-pic-wa-Selasa" placeholder="No. WA (0812...)" class="w-full bg-white border border-slate-300 rounded-lg p-1.5 text-xs">
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+                            <span class="font-bold text-indigo-700">PIC Hari Rabu</span>
+                            <input type="text" id="input-pic-name-Rabu" placeholder="Nama PIC Rabu" class="w-full bg-white border border-slate-300 rounded-lg p-1.5 text-xs">
+                            <input type="text" id="input-pic-wa-Rabu" placeholder="No. WA (0812...)" class="w-full bg-white border border-slate-300 rounded-lg p-1.5 text-xs">
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+                            <span class="font-bold text-indigo-700">PIC Hari Jumat</span>
+                            <input type="text" id="input-pic-name-Jumat" placeholder="Nama PIC Jumat" class="w-full bg-white border border-slate-300 rounded-lg p-1.5 text-xs">
+                            <input type="text" id="input-pic-wa-Jumat" placeholder="No. WA (0812...)" class="w-full bg-white border border-slate-300 rounded-lg p-1.5 text-xs">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-2 pt-2">
+                <button onclick="saveSupabaseConfig()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition">
+                    1. Hubungkan & Simpan Pengaturan
+                </button>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button onclick="downloadConnectedHtmlFile()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center space-x-1.5 transition shadow-sm">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Unduh index.html (Siap Hosting)</span>
+                    </button>
+                    <button onclick="copyCoachLink()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center space-x-1.5 transition">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                        <span>Salin Link Pelatih</span>
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-relaxed bg-amber-50 p-2.5 rounded-xl border border-amber-200">
+                    <b>Penting agar Pelatih Tinggal Pakai:</b><br>
+                    1. Klik <b>Unduh index.html (Siap Hosting)</b> di atas.<br>
+                    2. Upload file <b>index.html</b> hasil unduhan tersebut ke <b>Cloudflare Pages / Netlify Drop</b>.<br>
+                    3. Bagikan link hosting tersebut ke pelatih—otomatis langsung terhubung ke Firebase!
+                </p>
+            </div>
+
+            <!-- Panduan Firestore Security Rules -->
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-700">Firestore Security Rules (Salin ke Tab Rules di Firebase)</span>
+                    <button onclick="copySQLScript()" class="bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg flex items-center space-x-1">
+                        <i data-lucide="copy" class="w-3 h-3"></i>
+                        <span>Salin Rules</span>
+                    </button>
+                </div>
+                <pre id="sql-script-box" class="bg-slate-900 p-3 rounded-xl text-[10px] overflow-x-auto text-slate-300 leading-relaxed max-h-44">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /elektif_classes/{docId} {
+      allow read: if true;
+      allow write: if request.resource.data.branch != null;
+    }
+    match /elektif_students/{docId} {
+      allow read: if true;
+      allow write: if request.resource.data.name != null;
+    }
+    match /elektif_attendance/{docId} {
+      allow read: if true;
+      allow write: if request.resource.data.status in ['hadir', 'izin', 'sakit', 'alpha'];
+    }
+    match /elektif_notes/{docId} {
+      allow read: if true;
+      allow write: if true;
+    }
+    match /elektif_grades/{docId} {
+      allow read: if true;
+      allow write: if true;
+    }
+    match /elektif_settings/{docId} {
+      allow read: if true;
+      allow write: if true;
+    }
+  }
+}</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // KONFIGURASI BAWAAN FIREBASE (TERISI OTOMATIS SAAT KLIK "UNDUH INDEX.HTML")
+        // =========================================================================
+        const EMBEDDED_FIREBASE_CONFIG = '';
+        const EMBEDDED_PICS = {
+            Senin: { name: 'PIC Senin', wa: '' },
+            Selasa: { name: 'PIC Selasa', wa: '' },
+            Rabu: { name: 'PIC Rabu', wa: '' },
+            Jumat: { name: 'PIC Jumat', wa: '' }
+        };
+
+        const DEFAULT_ADMIN_PIN = '1234';
+        const DEFAULT_BRANCH_PIN = '0000';
+
+        // =========================================================================
+        // STATE APLIKASI
+        // =========================================================================
+        let firestoreDb = null;
+        let isConnected = false;
+        let isAdminMode = false;
+        let activeAdminPinSession = '';
+        let unlockedBranches = {};
+        let adminBranchPinsCache = {};
+        let serverAdminPin = DEFAULT_ADMIN_PIN;
+
+        let classes = [];
+        let students = [];
+        let currentAttendance = {};
+        let currentGradesMap = {};
+        let lastRecapExportRows = [];
+
+        // Data Demo Bawaan
+        let demoClasses = [
+            { id: 'c1', branch: 'Badminton', day_group: 'Senin', coach_name: 'Coach Hendra', branch_pin: '0000' },
+            { id: 'c2', branch: 'Badminton', day_group: 'Rabu', coach_name: 'Coach Hendra', branch_pin: '0000' },
+            { id: 'c3', branch: 'Soccer', day_group: 'Selasa', coach_name: 'Coach Budi', branch_pin: '0000' },
+            { id: 'c4', branch: 'Basket', day_group: 'Jumat', coach_name: 'Coach Dimas', branch_pin: '0000' }
+        ];
+        let demoStudents = [
+            { id: 's1', class_id: 'c1', name: 'Kevin Sanjaya', gender: 'L', grade_class: '10A' },
+            { id: 's2', class_id: 'c1', name: 'Marcus Gideon', gender: 'L', grade_class: '10B' },
+            { id: 's3', class_id: 'c1', name: 'Gregoria Mariska', gender: 'P', grade_class: '11A' },
+            { id: 's4', class_id: 'c2', name: 'Anthony Ginting', gender: 'L', grade_class: '11B' },
+            { id: 's5', class_id: 'c3', name: 'Marselino Ferdinan', gender: 'L', grade_class: '10A' },
+            { id: 's6', class_id: 'c4', name: 'Derrick Michael', gender: 'L', grade_class: '12A' }
+        ];
+        let demoAttendance = [];
+        let demoNotes = [];
+        let demoGrades = [];
+        let syncedPicsSchedule = null;
+
+        function getIndonesianDayName(dateObj = new Date()) {
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            return days[dateObj.getDay()] || 'Senin';
+        }
+
+        // =========================================================================
+        // INISIALISASI APLIKASI & KONEKSI FIREBASE
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', async () => {
+            lucide.createIcons();
+
+            const today = new Date().toISOString().split('T')[0];
+            const currentMonth = today.slice(0, 7);
+            document.getElementById('input-tanggal-absen').value = today;
+            document.getElementById('input-bulan-rekap-start').value = currentMonth;
+            document.getElementById('input-bulan-rekap-end').value = currentMonth;
+            document.getElementById('input-tanggal-pantau').value = today;
+
+            const todayDayName = getIndonesianDayName(new Date());
+            if (['Senin', 'Selasa', 'Rabu', 'Jumat'].includes(todayDayName)) {
+                document.getElementById('select-hari-pantau').value = todayDayName;
+            }
+
+            // Ambil parameter dari Link Pelatih (?fb=... maupun hash #cfg=...)
+            const urlParams = new URLSearchParams(window.location.search);
+            let paramFb = urlParams.get('fb');
+            let paramPics = urlParams.get('pics');
+
+            if (!paramFb && window.location.hash.startsWith('#cfg=')) {
+                try {
+                    const decodedHash = JSON.parse(decodeURIComponent(atob(window.location.hash.slice(5))));
+                    paramFb = decodedHash.fb || '';
+                    if (decodedHash.p) paramPics = JSON.stringify(decodedHash.p);
+                } catch (e) {}
+            }
+
+            if (paramFb) {
+                localStorage.setItem('eb_fb_config', paramFb);
+                if (paramPics) {
+                    try {
+                        const parsedPics = JSON.parse(decodeURIComponent(paramPics));
+                        localStorage.setItem('eb_pics_schedule', JSON.stringify(parsedPics));
+                    } catch (e) {}
+                }
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+
+            const savedFbConfig = EMBEDDED_FIREBASE_CONFIG || localStorage.getItem('eb_fb_config');
+
+            if (savedFbConfig) {
+                localStorage.setItem('eb_fb_config', savedFbConfig);
+                await initFirebase(savedFbConfig, true);
+            } else {
+                useDemoData();
+            }
+
+            updateRoleUI();
+        });
+
+        function parseFirebaseConfigInput(rawInput) {
+            const text = String(rawInput || '').trim();
+            if (!text) return null;
+
+            // Hapus komentar satu baris (// ...) dan komentar blok (/* ... */)
+            const withoutComments = text
+                .replace(/\/\*[\s\S]*?\*\//g, '')
+                .replace(/\/\/.*$/gm, '');
+
+            // Ekstrak nilai kunci utama Firebase secara langsung (tahan terhadap seluruh skrip SDK Firebase)
+            const extractField = (key) => {
+                const regex = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
+                const match = withoutComments.match(regex);
+                return match ? match[1].trim() : '';
+            };
+
+            const apiKey = extractField('apiKey');
+            const projectId = extractField('projectId');
+            if (apiKey && projectId) {
+                const cfg = { apiKey, projectId };
+                ['authDomain', 'databaseURL', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'].forEach(k => {
+                    const val = extractField(k);
+                    if (val) cfg[k] = val;
+                });
+                return cfg;
+            }
+
+            try {
+                return JSON.parse(withoutComments);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function initFirebase(rawConfigStr, silent = false) {
+            try {
+                const configObj = typeof rawConfigStr === 'object' ? rawConfigStr : parseFirebaseConfigInput(rawConfigStr);
+                if (!configObj || !configObj.apiKey || !configObj.projectId) {
+                    throw new Error('Format firebaseConfig tidak terbaca (pastikan ada apiKey dan projectId).');
+                }
+
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(configObj);
+                } else {
+                    await firebase.app().delete();
+                    firebase.initializeApp(configObj);
+                }
+
+                firestoreDb = firebase.firestore();
+                // Uji koneksi baca ke Firestore
+                await firestoreDb.collection('elektif_classes').limit(1).get();
+
+                isConnected = true;
+                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+                document.getElementById('connection-text').textContent = 'Firebase Firestore Aktif';
+                await fetchAllMasterData();
+                if (!silent) showToast('Berhasil terhubung ke Google Firebase Firestore!');
+            } catch (err) {
+                console.error('Firebase Init Error:', err);
+                isConnected = false;
+                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-rose-400 inline-block';
+                document.getElementById('connection-text').textContent = 'Offline / Demo';
+
+                let detailMsg = 'Gagal terhubung ke Firebase.';
+                const errCode = String(err.code || '');
+                const errMessage = String(err.message || '');
+
+                if (errCode === 'permission-denied' || errMessage.includes('permission')) {
+                    detailMsg = 'Izin ditolak! Buka tab Rules di Firestore Database Firebase lalu tempel & Publish rules dari aplikasi.';
+                } else if (errCode === 'not-found' || errMessage.includes('NOT_FOUND') || errMessage.includes('does not exist')) {
+                    detailMsg = 'Database Firestore belum dibuat! Klik "Create database" di menu Firestore Database Firebase.';
+                } else if (errMessage.includes('api-key-not-valid') || errMessage.includes('apiKey')) {
+                    detailMsg = 'API Key / firebaseConfig tidak valid. Salin ulang dari Project Settings Firebase.';
+                } else if (errMessage) {
+                    detailMsg = `Gagal terhubung: ${errMessage}`;
+                }
+
+                if (!silent) showToast(detailMsg, 'error');
+                useDemoData();
+            }
+        }
+
+        function useDemoData() {
+            classes = [...demoClasses];
+            students = [...demoStudents];
+            populateAllDropdowns();
+            loadAttendanceData();
+            generateMonthlyRecap();
+            onGradeFilterChange();
+            renderManageGroups();
+            renderManageBranchPins();
+            renderManageStudents();
+        }
+
+        async function fetchAllMasterData() {
+            if (!isConnected) return useDemoData();
+            const [snapClasses, snapStudents, docSettings] = await Promise.all([
+                firestoreDb.collection('elektif_classes').get(),
+                firestoreDb.collection('elektif_students').get(),
+                firestoreDb.collection('elektif_settings').doc('global').get()
+            ]);
+
+            classes = snapClasses.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => String(a.branch || '').localeCompare(String(b.branch || ''), 'id'));
+
+            students = snapStudents.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id'));
+
+            adminBranchPinsCache = {};
+            classes.forEach(c => {
+                if (c.branch && c.branch_pin) {
+                    adminBranchPinsCache[c.branch] = c.branch_pin;
+                }
+            });
+
+            if (docSettings.exists) {
+                const sData = docSettings.data() || {};
+                if (sData.admin_pin) serverAdminPin = String(sData.admin_pin);
+                if (sData.pics_schedule) {
+                    syncedPicsSchedule = sData.pics_schedule;
+                    localStorage.setItem('eb_pics_schedule', JSON.stringify(syncedPicsSchedule));
+                }
+            }
+
+            populateAllDropdowns();
+            await loadAttendanceData();
+            await generateMonthlyRecap();
+            await onGradeFilterChange();
+            renderManageGroups();
+            renderManageBranchPins();
+            renderManageStudents();
+            if (isAdminMode) renderMonitoringDashboard();
+        }
+
+        // =========================================================================
+        // MODAL PANDUAN PENGGUNAAN PELATIH
+        // =========================================================================
+        function openCoachGuideModal() {
+            document.getElementById('modal-coach-guide').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCoachGuideModal() {
+            document.getElementById('modal-coach-guide').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // NAVIGASI TAB & HAK AKSES ADMIN VS PELATIH
+        // =========================================================================
+        function switchTab(tabName) {
+            if ((tabName === 'kelola' || tabName === 'pantau') && !isAdminMode) {
+                showToast('Menu ini hanya untuk Admin / PIC!', 'error');
+                return;
+            }
+            ['absen', 'rekap', 'nilai', 'pantau', 'kelola'].forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const tabEl = document.getElementById(`tab-${t}`);
+                if (!viewEl || !tabEl) return;
+                if (t === tabName) {
+                    viewEl.classList.remove('hidden');
+                    tabEl.classList.add('border-white', 'text-white', 'font-semibold');
+                    tabEl.classList.remove('border-transparent', 'text-indigo-200', 'font-medium');
+                } else {
+                    viewEl.classList.add('hidden');
+                    tabEl.classList.remove('border-white', 'text-white', 'font-semibold');
+                    tabEl.classList.add('border-transparent', 'text-indigo-200', 'font-medium');
+                }
+            });
+
+            if (tabName === 'absen') loadAttendanceData();
+            if (tabName === 'rekap') generateMonthlyRecap();
+            if (tabName === 'nilai') onGradeFilterChange();
+            if (tabName === 'pantau') renderMonitoringDashboard();
+        }
+
+        function updateRoleUI() {
+            const roleBadge = document.getElementById('role-badge');
+            const btnDb = document.getElementById('btn-db-settings');
+            const tabPantau = document.getElementById('tab-pantau');
+            const tabKelola = document.getElementById('tab-kelola');
+            const labelAuth = document.getElementById('label-admin-auth');
+            const iconAuth = document.getElementById('icon-admin-auth');
+
+            if (isAdminMode) {
+                roleBadge.textContent = 'Admin';
+                roleBadge.className = 'font-bold text-emerald-300';
+                btnDb.classList.remove('hidden');
+                tabPantau.classList.remove('hidden');
+                tabKelola.classList.remove('hidden');
+                labelAuth.textContent = 'Keluar Admin';
+                iconAuth.setAttribute('data-lucide', 'unlock');
+            } else {
+                roleBadge.textContent = 'Pelatih';
+                roleBadge.className = 'font-semibold text-amber-200';
+                btnDb.classList.add('hidden');
+                tabPantau.classList.add('hidden');
+                tabKelola.classList.add('hidden');
+                labelAuth.textContent = 'Admin';
+                iconAuth.setAttribute('data-lucide', 'lock');
+            }
+            lucide.createIcons();
+        }
+
+        function toggleAdminAuth() {
+            if (isAdminMode) {
+                isAdminMode = false;
+                activeAdminPinSession = '';
+                adminBranchPinsCache = {};
+                updateRoleUI();
+                switchTab('absen');
+                loadAttendanceData();
+                showToast('Keluar dari Mode Admin (Mode Pelatih aktif)');
+            } else {
+                document.getElementById('input-admin-pin-login').value = '';
+                document.getElementById('modal-admin-login').classList.remove('hidden');
+                setTimeout(() => document.getElementById('input-admin-pin-login').focus(), 100);
+            }
+        }
+
+        function closeAdminLoginModal() {
+            document.getElementById('modal-admin-login').classList.add('hidden');
+        }
+
+        async function verifyAdminPin() {
+            const inputPin = document.getElementById('input-admin-pin-login').value.trim();
+            if (!inputPin) return;
+
+            if (isConnected) {
+                const docSettings = await firestoreDb.collection('elektif_settings').doc('global').get();
+                if (docSettings.exists && docSettings.data().admin_pin) {
+                    serverAdminPin = String(docSettings.data().admin_pin);
+                }
+                if (inputPin !== serverAdminPin) {
+                    showToast('PIN Admin salah!', 'error');
+                    return;
+                }
+                activeAdminPinSession = inputPin;
+                isAdminMode = true;
+                closeAdminLoginModal();
+                updateRoleUI();
+                await fetchAllMasterData();
+                showToast('Berhasil masuk sebagai Admin Firebase!');
+            } else {
+                const activePin = localStorage.getItem('eb_admin_pin') || DEFAULT_ADMIN_PIN;
+                if (inputPin === activePin) {
+                    activeAdminPinSession = inputPin;
+                    isAdminMode = true;
+                    closeAdminLoginModal();
+                    updateRoleUI();
+                    loadAttendanceData();
+                    generateMonthlyRecap();
+                    onGradeFilterChange();
+                    showToast('Berhasil masuk sebagai Admin (Mode Demo)!');
+                } else {
+                    showToast('PIN Admin salah!', 'error');
+                }
+            }
+        }
+
+        // =========================================================================
+        // VERIFIKASI PIN CABANG
+        // =========================================================================
+        function getPinForBranch(branchName) {
+            if (adminBranchPinsCache[branchName]) {
+                return adminBranchPinsCache[branchName];
+            }
+            const dbGroup = classes.find(c => c.branch === branchName && c.branch_pin);
+            return (dbGroup && dbGroup.branch_pin) || DEFAULT_BRANCH_PIN;
+        }
+
+        function isBranchAuthorized(branchName) {
+            if (!branchName) return false;
+            if (isAdminMode) return true;
+            return Boolean(unlockedBranches[branchName]);
+        }
+
+        function getActivePinForBranch(branchName) {
+            if (isAdminMode && activeAdminPinSession) return activeAdminPinSession;
+            return unlockedBranches[branchName] || '';
+        }
+
+        async function verifyBranchCoachPin(prefix = 'absen') {
+            const group = getSelectedGroup(prefix);
+            if (!group) return;
+            const inputEl = document.getElementById(`input-pin-verify-${prefix}`);
+            const inputPin = inputEl ? inputEl.value.trim() : '';
+            if (!inputPin) return;
+
+            if (isConnected) {
+                const snap = await firestoreDb.collection('elektif_classes')
+                    .where('branch', '==', group.branch)
+                    .get();
+                const matched = snap.docs.some(d => (d.data().branch_pin || DEFAULT_BRANCH_PIN) === inputPin);
+                if (!matched) {
+                    showToast(`PIN cabang ${group.branch} salah!`, 'error');
+                    return;
+                }
+            } else {
+                const expectedPin = getPinForBranch(group.branch);
+                if (inputPin !== expectedPin) {
+                    showToast(`PIN cabang ${group.branch} salah!`, 'error');
+                    return;
+                }
+            }
+
+            unlockedBranches[group.branch] = inputPin;
+            if (inputEl) inputEl.value = '';
+            showToast(`Akses cabang ${group.branch} terbuka!`);
+            loadAttendanceData();
+            generateMonthlyRecap();
+            onGradeFilterChange();
+        }
+
+        function lockCurrentBranchAccess(prefix) {
+            const group = getSelectedGroup(prefix);
+            if (!group) return;
+            delete unlockedBranches[group.branch];
+            showToast(`Akses cabang ${group.branch} dikunci kembali.`);
+            loadAttendanceData();
+            generateMonthlyRecap();
+            onGradeFilterChange();
+        }
+
+        // =========================================================================
+        // DROPDOWN CABANG & KELOMPOK HARI
+        // =========================================================================
+        function getSortedGroupStudents(classId) {
+            return students
+                .filter(s => s.class_id === classId)
+                .sort((a, b) => {
+                    const classA = String(a.grade_class || '').trim();
+                    const classB = String(b.grade_class || '').trim();
+                    const cmpClass = classA.localeCompare(classB, 'id', { numeric: true, sensitivity: 'base' });
+                    if (cmpClass !== 0) return cmpClass;
+                    return String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' });
+                });
+        }
+
+        function populateAllDropdowns() {
+            const branches = [...new Set(classes.map(c => c.branch))];
+            const todayDay = getIndonesianDayName(new Date());
+
+            ['absen', 'rekap', 'nilai', 'manage'].forEach(prefix => {
+                const branchSelect = document.getElementById(`select-cabang-${prefix}`);
+                if (!branchSelect) return;
+                const prevBranch = branchSelect.value;
+
+                if (!branches.length) {
+                    branchSelect.innerHTML = `<option value="">-- Belum Ada Cabang --</option>`;
+                } else {
+                    branchSelect.innerHTML = branches.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+                    if (prevBranch && branches.includes(prevBranch)) {
+                        branchSelect.value = prevBranch;
+                    }
+                }
+                populateDayDropdown(prefix, todayDay);
+            });
+        }
+
+        function populateDayDropdown(prefix, preferredDay = '') {
+            const branchSelect = document.getElementById(`select-cabang-${prefix}`);
+            const daySelect = document.getElementById(`select-hari-${prefix}`);
+            if (!branchSelect || !daySelect) return;
+
+            const selectedBranch = branchSelect.value;
+            const prevDay = daySelect.value;
+            const branchGroups = classes.filter(c => c.branch === selectedBranch);
+
+            if (!branchGroups.length) {
+                daySelect.innerHTML = `<option value="">-- Pilih Hari --</option>`;
+            } else {
+                daySelect.innerHTML = branchGroups.map(g => `<option value="${escapeHtml(g.day_group)}">${escapeHtml(g.day_group)}</option>`).join('');
+                const availableDays = branchGroups.map(g => g.day_group);
+                if (prevDay && availableDays.includes(prevDay)) {
+                    daySelect.value = prevDay;
+                } else if (preferredDay && availableDays.includes(preferredDay)) {
+                    daySelect.value = preferredDay;
+                }
+            }
+        }
+
+        function onBranchChange(prefix) {
+            const todayDay = getIndonesianDayName(new Date());
+            populateDayDropdown(prefix, todayDay);
+            if (prefix === 'absen') loadAttendanceData();
+            if (prefix === 'rekap') generateMonthlyRecap();
+            if (prefix === 'nilai') onGradeFilterChange();
+            if (prefix === 'manage') renderManageStudents();
+        }
+
+        function getSelectedGroup(prefix) {
+            const branchEl = document.getElementById(`select-cabang-${prefix}`);
+            const dayEl = document.getElementById(`select-hari-${prefix}`);
+            if (!branchEl || !dayEl) return null;
+            return classes.find(c => c.branch === branchEl.value && c.day_group === dayEl.value) || null;
+        }
+
+        // =========================================================================
+        // HALAMAN 1: ABSENSI HARIAN & CATATAN LATIHAN
+        // =========================================================================
+        function updateAbsenSavedBadge(state) {
+            const badge = document.getElementById('absen-saved-badge');
+            if (!badge) return;
+            if (state === 'saved') {
+                badge.textContent = '✓ Sudah tersimpan di server';
+                badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold inline-flex items-center';
+            } else if (state === 'unsaved') {
+                badge.textContent = '• Belum disimpan untuk tanggal ini';
+                badge.className = 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold inline-flex items-center';
+            } else {
+                badge.className = 'hidden';
+            }
+        }
+
+        function clearSearchInput(prefix) {
+            const input = document.getElementById(`input-search-${prefix}`);
+            if (input) input.value = '';
+            if (prefix === 'absen') filterAttendanceList();
+            if (prefix === 'nilai') renderGradesTable();
+        }
+
+        function filterAttendanceList() {
+            const group = getSelectedGroup('absen');
+            if (!group || !isBranchAuthorized(group.branch)) return;
+            renderAttendanceCards(getSortedGroupStudents(group.id));
+        }
+
+        async function loadAttendanceData() {
+            const group = getSelectedGroup('absen');
+            const dateVal = document.getElementById('input-tanggal-absen').value;
+            const container = document.getElementById('student-attendance-list');
+            const noteInput = document.getElementById('input-catatan-harian');
+            const authGate = document.getElementById('absen-auth-gate');
+            const contentArea = document.getElementById('absen-content-area');
+            const btnLock = document.getElementById('btn-lock-absen');
+            const btnHadirSemua = document.getElementById('btn-hadir-semua');
+            const btnScanQr = document.getElementById('btn-scan-qr-absen');
+
+            document.getElementById('coach-name-label').textContent = group ? (group.coach_name || '-') : '-';
+            updateActivePicDisplay();
+
+            if (!group) {
+                authGate.classList.add('hidden');
+                contentArea.classList.remove('hidden');
+                btnLock.classList.add('hidden');
+                if (btnScanQr) btnScanQr.classList.add('hidden');
+                updateAbsenSavedBadge('hidden');
+                container.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-sm text-slate-400 border border-slate-200/80">Belum ada cabang/kelompok elektif. Masuk sebagai Admin untuk menambahkan cabang.</div>`;
+                noteInput.value = '';
+                currentAttendance = {};
+                updateAttendanceCounters();
+                return;
+            }
+
+            if (!isBranchAuthorized(group.branch)) {
+                document.getElementById('absen-gate-branch').textContent = group.branch;
+                document.getElementById('absen-gate-branch-2').textContent = group.branch;
+                document.getElementById('absen-gate-coach').textContent = group.coach_name || '-';
+                authGate.classList.remove('hidden');
+                contentArea.classList.add('hidden');
+                btnLock.classList.add('hidden');
+                btnHadirSemua.classList.add('hidden');
+                if (btnScanQr) btnScanQr.classList.add('hidden');
+                updateAbsenSavedBadge('hidden');
+                currentAttendance = {};
+                updateAttendanceCounters();
+                lucide.createIcons();
+                return;
+            }
+
+            authGate.classList.add('hidden');
+            contentArea.classList.remove('hidden');
+            btnHadirSemua.classList.remove('hidden');
+            if (btnScanQr) btnScanQr.classList.remove('hidden');
+            if (!isAdminMode) btnLock.classList.remove('hidden');
+            else btnLock.classList.add('hidden');
+
+            const groupStudents = getSortedGroupStudents(group.id);
+            currentAttendance = {};
+            let hasSavedRecords = false;
+
+            if (isConnected) {
+                const [snapAtt, docNote] = await Promise.all([
+                    firestoreDb.collection('elektif_attendance')
+                        .where('class_id', '==', group.id)
+                        .where('date', '==', dateVal)
+                        .get(),
+                    firestoreDb.collection('elektif_notes').doc(`${group.id}_${dateVal}`).get()
+                ]);
+                hasSavedRecords = !snapAtt.empty;
+                snapAtt.forEach(doc => {
+                    const row = doc.data();
+                    currentAttendance[row.student_id] = row.status;
+                });
+                noteInput.value = docNote.exists ? (docNote.data().note || '') : '';
+            } else {
+                const demoRows = demoAttendance.filter(a => a.class_id === group.id && a.date === dateVal);
+                hasSavedRecords = demoRows.length > 0;
+                demoRows.forEach(a => { currentAttendance[a.student_id] = a.status; });
+                const foundNote = demoNotes.find(n => n.class_id === group.id && n.date === dateVal);
+                noteInput.value = foundNote ? foundNote.note : '';
+            }
+
+            updateAbsenSavedBadge(hasSavedRecords ? 'saved' : 'unsaved');
+
+            groupStudents.forEach(s => {
+                if (!currentAttendance[s.id]) currentAttendance[s.id] = 'hadir';
+            });
+
+            renderAttendanceCards(groupStudents);
+            updateAttendanceCounters();
+        }
+
+        function renderAttendanceCards(groupStudents) {
+            const container = document.getElementById('student-attendance-list');
+            const searchInput = document.getElementById('input-search-absen');
+            const clearBtn = document.getElementById('btn-clear-search-absen');
+            const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+            if (clearBtn) {
+                if (query) clearBtn.classList.remove('hidden');
+                else clearBtn.classList.add('hidden');
+            }
+
+            if (!groupStudents.length) {
+                container.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-sm text-slate-400 border border-slate-200/80">Belum ada siswa terdaftar di kelompok ini.</div>`;
+                return;
+            }
+
+            const indexedStudents = groupStudents.map((s, idx) => ({ s, idx }));
+            const filteredStudents = query
+                ? indexedStudents.filter(({ s }) =>
+                    (s.name || '').toLowerCase().includes(query) ||
+                    (s.grade_class || '').toLowerCase().includes(query)
+                )
+                : indexedStudents;
+
+            if (!filteredStudents.length) {
+                container.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-sm text-slate-400 border border-slate-200/80">Tidak ada siswa yang cocok dengan pencarian "<b>${escapeHtml(query)}</b>".</div>`;
+                return;
+            }
+
+            container.innerHTML = filteredStudents.map(({ s, idx }) => {
+                const st = currentAttendance[s.id] || 'hadir';
+                const genderBadge = s.gender === 'P'
+                    ? `<span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-700 font-bold text-[10px]">P</span>`
+                    : `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-bold text-[10px]">L</span>`;
+
+                return `
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">
+                            ${idx + 1}
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm text-slate-800">${escapeHtml(s.name)}</div>
+                            <div class="flex items-center space-x-1.5 text-xs text-slate-500 mt-0.5">
+                                ${genderBadge}
+                                <span>Kelas: <b class="text-slate-700">${escapeHtml(s.grade_class || '-')}</b></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5 sm:w-72">
+                        <button onclick="setAttendanceStatus('${s.id}', 'hadir')" class="py-2 px-1 rounded-xl text-xs font-bold transition border ${st === 'hadir' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-emerald-50'}">Hadir</button>
+                        <button onclick="setAttendanceStatus('${s.id}', 'izin')" class="py-2 px-1 rounded-xl text-xs font-bold transition border ${st === 'izin' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-amber-50'}">Izin</button>
+                        <button onclick="setAttendanceStatus('${s.id}', 'sakit')" class="py-2 px-1 rounded-xl text-xs font-bold transition border ${st === 'sakit' ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-sky-50'}">Sakit</button>
+                        <button onclick="setAttendanceStatus('${s.id}', 'alpha')" class="py-2 px-1 rounded-xl text-xs font-bold transition border ${st === 'alpha' ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-rose-50'}">Alpha</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function setAttendanceStatus(studentId, status) {
+            currentAttendance[studentId] = status;
+            const group = getSelectedGroup('absen');
+            if (!group) return;
+            const groupStudents = getSortedGroupStudents(group.id);
+            renderAttendanceCards(groupStudents);
+            updateAttendanceCounters();
+        }
+
+        function markAllPresent() {
+            const group = getSelectedGroup('absen');
+            if (!group || !isBranchAuthorized(group.branch)) return;
+            const groupStudents = getSortedGroupStudents(group.id);
+            groupStudents.forEach(s => { currentAttendance[s.id] = 'hadir'; });
+            renderAttendanceCards(groupStudents);
+            updateAttendanceCounters();
+            showToast('Semua siswa ditandai Hadir');
+        }
+
+        function updateAttendanceCounters() {
+            const vals = Object.values(currentAttendance);
+            document.getElementById('count-hadir').textContent = vals.filter(v => v === 'hadir').length;
+            document.getElementById('count-izin').textContent = vals.filter(v => v === 'izin').length;
+            document.getElementById('count-sakit').textContent = vals.filter(v => v === 'sakit').length;
+            document.getElementById('count-alpha').textContent = vals.filter(v => v === 'alpha').length;
+        }
+
+        async function saveDailyAttendance() {
+            const group = getSelectedGroup('absen');
+            const dateVal = document.getElementById('input-tanggal-absen').value;
+            const noteVal = document.getElementById('input-catatan-harian').value.trim();
+
+            if (!group) {
+                showToast('Pilih cabang dan hari terlebih dahulu!', 'error');
+                return;
+            }
+            if (!isBranchAuthorized(group.branch)) {
+                showToast(`Anda tidak memiliki izin mengabsen cabang ${group.branch}!`, 'error');
+                return;
+            }
+
+            const groupStudents = getSortedGroupStudents(group.id);
+            if (!groupStudents.length) {
+                showToast('Tidak ada siswa di kelompok ini.', 'error');
+                return;
+            }
+
+            const records = groupStudents.map(s => ({
+                student_id: s.id,
+                class_id: group.id,
+                date: dateVal,
+                status: currentAttendance[s.id] || 'hadir'
+            }));
+
+            if (isConnected) {
+                try {
+                    const batch = firestoreDb.batch();
+                    records.forEach(rec => {
+                        const docRef = firestoreDb.collection('elektif_attendance').doc(`${rec.student_id}_${dateVal}`);
+                        batch.set(docRef, rec, { merge: true });
+                    });
+                    const noteRef = firestoreDb.collection('elektif_notes').doc(`${group.id}_${dateVal}`);
+                    batch.set(noteRef, { class_id: group.id, date: dateVal, note: noteVal }, { merge: true });
+                    await batch.commit();
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal menyimpan ke Firebase Firestore!', 'error');
+                    return;
+                }
+            } else {
+                demoAttendance = demoAttendance.filter(a => !(a.class_id === group.id && a.date === dateVal));
+                demoAttendance.push(...records);
+                demoNotes = demoNotes.filter(n => !(n.class_id === group.id && n.date === dateVal));
+                if (noteVal) demoNotes.push({ class_id: group.id, date: dateVal, note: noteVal });
+            }
+
+            updateAbsenSavedBadge('saved');
+            showToast('Absensi & catatan latihan berhasil disimpan ke Firebase!');
+        }
+
+        // =========================================================================
+        // FITUR SCAN QR CODE ABSENSI & CETAK KARTU QR SISWA
+        // =========================================================================
+        let html5QrScannerInstance = null;
+        let qrCameraFacingMode = 'environment';
+        let lastQrScanCooldown = { code: '', time: 0 };
+
+        function playScanBeep(success = true) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = success ? 880 : 300;
+                gain.gain.value = 0.12;
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + (success ? 0.14 : 0.25));
+            } catch (e) {}
+        }
+
+        function markAllAlphaForQr() {
+            const group = getSelectedGroup('absen');
+            if (!group || !isBranchAuthorized(group.branch)) return;
+            const groupStudents = getSortedGroupStudents(group.id);
+            groupStudents.forEach(s => { currentAttendance[s.id] = 'alpha'; });
+            renderAttendanceCards(groupStudents);
+            updateAttendanceCounters();
+            showToast('Semua siswa diset Alpha. Silakan scan QR siswa yang hadir.');
+        }
+
+        async function openQrScannerModal() {
+            const group = getSelectedGroup('absen');
+            if (!group || !isBranchAuthorized(group.branch)) {
+                showToast('Buka akses cabang terlebih dahulu dengan PIN Cabang!', 'error');
+                return;
+            }
+            document.getElementById('qr-scanner-group-label').textContent = `${group.branch} • ${group.day_group}`;
+            document.getElementById('qr-last-scanned-box').innerHTML = `Arahkan QR Code siswa ke kotak kamera di atas...`;
+            document.getElementById('modal-qr-scanner').classList.remove('hidden');
+            lucide.createIcons();
+            await startQrCamera();
+        }
+
+        async function startQrCamera() {
+            if (typeof Html5Qrcode === 'undefined') {
+                document.getElementById('qr-last-scanned-box').innerHTML = `<span class="text-rose-600 font-semibold">Library scanner QR belum termuat. Periksa koneksi internet Anda.</span>`;
+                return;
+            }
+            await stopQrCamera();
+            try {
+                html5QrScannerInstance = new Html5Qrcode('qr-reader-container');
+                await html5QrScannerInstance.start(
+                    { facingMode: qrCameraFacingMode },
+                    { fps: 10, qrbox: { width: 220, height: 220 } },
+                    onQrCodeScannedSuccess,
+                    () => {}
+                );
+            } catch (err) {
+                console.error(err);
+                document.getElementById('qr-last-scanned-box').innerHTML = `<span class="text-rose-600 font-semibold">Kamera tidak dapat diakses. Pastikan izin kamera di browser HP sudah diizinkan.</span>`;
+            }
+        }
+
+        async function stopQrCamera() {
+            if (html5QrScannerInstance) {
+                try {
+                    if (html5QrScannerInstance.isScanning) {
+                        await html5QrScannerInstance.stop();
+                    }
+                    html5QrScannerInstance.clear();
+                } catch (e) {}
+                html5QrScannerInstance = null;
+            }
+        }
+
+        async function switchQrCameraFacing() {
+            qrCameraFacingMode = qrCameraFacingMode === 'environment' ? 'user' : 'environment';
+            await startQrCamera();
+        }
+
+        async function closeQrScannerModal() {
+            await stopQrCamera();
+            document.getElementById('modal-qr-scanner').classList.add('hidden');
+        }
+
+        function onQrCodeScannedSuccess(decodedText) {
+            const now = Date.now();
+            const cleanText = String(decodedText || '').trim();
+            if (!cleanText) return;
+            if (lastQrScanCooldown.code === cleanText && (now - lastQrScanCooldown.time) < 2800) {
+                return;
+            }
+            lastQrScanCooldown = { code: cleanText, time: now };
+
+            const group = getSelectedGroup('absen');
+            if (!group) return;
+            const groupStudents = getSortedGroupStudents(group.id);
+            const statusBox = document.getElementById('qr-last-scanned-box');
+
+            // Format didukung: "LAURENSIA_QR:<id>|<nama>", "<id>", atau "<nama>"
+            let extractedId = '';
+            let extractedName = '';
+            if (cleanText.startsWith('LAURENSIA_QR:')) {
+                const parts = cleanText.replace('LAURENSIA_QR:', '').split('|');
+                extractedId = (parts[0] || '').trim();
+                extractedName = (parts[1] || '').trim();
+            } else {
+                extractedId = cleanText;
+                extractedName = cleanText;
+            }
+
+            const matchedStudent = groupStudents.find(s =>
+                String(s.id).toLowerCase() === extractedId.toLowerCase() ||
+                String(s.name).trim().toLowerCase() === extractedName.toLowerCase()
+            );
+
+            if (!matchedStudent) {
+                playScanBeep(false);
+                statusBox.innerHTML = `<div class="text-rose-700 font-bold">QR Tidak Dikenali di Kelompok Ini!</div><div class="text-[11px] text-slate-500 mt-0.5">Kode terbaca: ${escapeHtml(cleanText)}</div>`;
+                return;
+            }
+
+            playScanBeep(true);
+            currentAttendance[matchedStudent.id] = 'hadir';
+            renderAttendanceCards(groupStudents);
+            updateAttendanceCounters();
+
+            statusBox.innerHTML = `
+                <div class="text-emerald-700 font-bold flex items-center justify-center space-x-1">
+                    <span>✓ HADIR: ${escapeHtml(matchedStudent.name)}</span>
+                </div>
+                <div class="text-[11px] text-slate-600 mt-0.5">Kelas ${escapeHtml(matchedStudent.grade_class || '-')} • Pukul ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div>`;
+        }
+
+        function openPrintQrCardsModal() {
+            const group = getSelectedGroup('manage');
+            if (!group) {
+                showToast('Pilih cabang dan kelompok hari terlebih dahulu!', 'error');
+                return;
+            }
+            const groupStudents = getSortedGroupStudents(group.id);
+            if (!groupStudents.length) {
+                showToast('Belum ada siswa di kelompok ini.', 'error');
+                return;
+            }
+
+            document.getElementById('print-qr-subtitle').textContent = `Elektif ${group.branch} • Hari ${group.day_group} (${groupStudents.length} Siswa)`;
+            const grid = document.getElementById('qr-cards-grid');
+
+            grid.innerHTML = groupStudents.map(s => `
+                <div class="qr-card-item border border-slate-300 rounded-2xl p-3 flex flex-col items-center text-center bg-white space-y-2">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">SMA Santa Laurensia</div>
+                    <div id="qr-canvas-${s.id}" class="p-1.5 bg-white rounded-xl border border-slate-100 flex items-center justify-center"></div>
+                    <div>
+                        <div class="font-bold text-xs text-slate-800 leading-tight">${escapeHtml(s.name)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">Kelas ${escapeHtml(s.grade_class || '-')} • ${escapeHtml(group.branch)}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('modal-print-qr').classList.remove('hidden');
+            lucide.createIcons();
+
+            setTimeout(() => {
+                groupStudents.forEach(s => {
+                    const target = document.getElementById(`qr-canvas-${s.id}`);
+                    if (target && typeof QRCode !== 'undefined') {
+                        target.innerHTML = '';
+                        new QRCode(target, {
+                            text: `LAURENSIA_QR:${s.id}|${s.name}`,
+                            width: 112,
+                            height: 112,
+                            correctLevel: QRCode.CorrectLevel.M
+                        });
+                    }
+                });
+            }, 80);
+        }
+
+        function closePrintQrCardsModal() {
+            document.getElementById('modal-print-qr').classList.add('hidden');
+        }
+
+        function printQrCardsWindow() {
+            const group = getSelectedGroup('manage');
+            const gridEl = document.getElementById('qr-cards-grid');
+            if (!group || !gridEl) return;
+
+            const printWin = window.open('', '_blank');
+            if (!printWin) {
+                showToast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak kartu QR.', 'error');
+                return;
+            }
+
+            printWin.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Kartu QR Elektif ${escapeHtml(group.branch)} - ${escapeHtml(group.day_group)}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 16px; color: #1e293b; }
+                        h2 { margin: 0 0 4px 0; font-size: 16px; }
+                        p { margin: 0 0 16px 0; font-size: 12px; color: #475569; }
+                        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+                        .card { border: 1.5px solid #94a3b8; border-radius: 12px; padding: 12px; text-align: center; page-break-inside: avoid; }
+                        .school { font-size: 10px; font-weight: bold; color: #4338ca; text-transform: uppercase; margin-bottom: 6px; }
+                        .qr img, .qr canvas { margin: 0 auto; display: block; }
+                        .name { font-size: 12px; font-weight: bold; margin-top: 8px; }
+                        .meta { font-size: 10px; color: #475569; margin-top: 2px; }
+                    </style>
+                </head>
+                <body>
+                    <h2>Kartu QR Code Absensi Elektif SMA Santa Laurensia</h2>
+                    <p>Cabang: <b>${escapeHtml(group.branch)}</b> | Hari: <b>${escapeHtml(group.day_group)}</b> | Pelatih: <b>${escapeHtml(group.coach_name || '-')}</b></p>
+                    <div class="grid">
+                        ${Array.from(gridEl.querySelectorAll('.qr-card-item')).map(card => {
+                            const canvas = card.querySelector('canvas');
+                            const img = card.querySelector('img');
+                            const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+                            const name = card.querySelector('.font-bold.text-xs')?.textContent || '';
+                            const meta = card.querySelector('.text-\\[11px\\]')?.textContent || '';
+                            return `
+                                <div class="card">
+                                    <div class="school">SMA Santa Laurensia</div>
+                                    <div class="qr"><img src="${dataUrl}" width="112" height="112" /></div>
+                                    <div class="name">${escapeHtml(name)}</div>
+                                    <div class="meta">${escapeHtml(meta)}</div>
+                                </div>`;
+                        }).join('')}
+                    </div>
+                    <script>window.onload = function() { window.print(); };<\/script>
+                </body>
+                </html>
+            `);
+            printWin.document.close();
+        }
+
+        function sendAttendanceReportToPicWa() {
+            const group = getSelectedGroup('absen');
+            const dateVal = document.getElementById('input-tanggal-absen').value;
+            const noteVal = document.getElementById('input-catatan-harian').value.trim();
+
+            if (!group || !isBranchAuthorized(group.branch)) {
+                showToast('Buka akses cabang terlebih dahulu sebelum mengirim laporan!', 'error');
+                return;
+            }
+
+            const pics = getPicsSchedule();
+            const picInfo = pics[group.day_group] || {};
+            const waNumber = normalizeWaNumber(picInfo.wa);
+
+            if (!waNumber) {
+                showToast(`Nomor WA PIC hari ${group.day_group} belum diatur oleh Admin.`, 'error');
+                return;
+            }
+
+            const groupStudents = getSortedGroupStudents(group.id);
+            const hadirList = [];
+            const izinList = [];
+            const sakitList = [];
+            const alphaList = [];
+
+            groupStudents.forEach(s => {
+                const st = currentAttendance[s.id] || 'hadir';
+                const label = `${s.name} (${s.grade_class || '-'})`;
+                if (st === 'hadir') hadirList.push(label);
+                else if (st === 'izin') izinList.push(label);
+                else if (st === 'sakit') sakitList.push(label);
+                else if (st === 'alpha') alphaList.push(label);
+            });
+
+            let report = `*LAPORAN ABSENSI ELEKTIF SMA SANTA LAURENSIA*\n`;
+            report += `Cabang: *${group.branch}*\n`;
+            report += `Hari / Tanggal: *${group.day_group}, ${dateVal}*\n`;
+            report += `Pelatih: *${group.coach_name || '-'}*\n\n`;
+            report += `Ringkasan Kehadiran (${groupStudents.length} Siswa):\n`;
+            report += `• Hadir: ${hadirList.length}\n`;
+            report += `• Izin: ${izinList.length}\n`;
+            report += `• Sakit: ${sakitList.length}\n`;
+            report += `• Alpha: ${alphaList.length}\n`;
+
+            if (izinList.length) report += `\n*Siswa Izin:* ${izinList.join(', ')}`;
+            if (sakitList.length) report += `\n*Siswa Sakit:* ${sakitList.join(', ')}`;
+            if (alphaList.length) report += `\n*Siswa Alpha:* ${alphaList.join(', ')}`;
+            if (noteVal) report += `\n\n*Catatan Latihan:*\n${noteVal}`;
+
+            window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(report)}`, '_blank');
+        }
+
+        // =========================================================================
+        // HALAMAN 2: REKAPITULASI BULANAN (MULTI-BULAN)
+        // =========================================================================
+        async function generateMonthlyRecap() {
+            const group = getSelectedGroup('rekap');
+            const startMonth = document.getElementById('input-bulan-rekap-start').value;
+            const endMonth = document.getElementById('input-bulan-rekap-end').value;
+            const authGate = document.getElementById('rekap-auth-gate');
+            const contentArea = document.getElementById('rekap-content-area');
+            const btnLock = document.getElementById('btn-lock-rekap');
+            const btnExport = document.getElementById('btn-export-rekap');
+
+            document.getElementById('rekap-coach-label').textContent = group ? (group.coach_name || '-') : '-';
+            document.getElementById('rekap-period-badge').textContent = startMonth && endMonth
+                ? (startMonth === endMonth ? `Periode: ${startMonth}` : `Periode: ${startMonth} s/d ${endMonth}`)
+                : '';
+
+            const tbody = document.getElementById('rekap-table-body');
+            const notesContainer = document.getElementById('rekap-notes-list');
+
+            if (!group) {
+                authGate.classList.add('hidden');
+                contentArea.classList.remove('hidden');
+                btnLock.classList.add('hidden');
+                btnExport.classList.add('hidden');
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Pilih cabang dan kelompok hari terlebih dahulu.</td></tr>`;
+                notesContainer.innerHTML = `<p class="text-xs text-slate-400">Belum ada catatan.</p>`;
+                return;
+            }
+
+            if (!isBranchAuthorized(group.branch)) {
+                document.getElementById('rekap-gate-branch').textContent = group.branch;
+                document.getElementById('rekap-gate-branch-2').textContent = group.branch;
+                document.getElementById('rekap-gate-coach').textContent = group.coach_name || '-';
+                authGate.classList.remove('hidden');
+                contentArea.classList.add('hidden');
+                btnLock.classList.add('hidden');
+                btnExport.classList.add('hidden');
+                lastRecapExportRows = [];
+                lucide.createIcons();
+                return;
+            }
+
+            authGate.classList.add('hidden');
+            contentArea.classList.remove('hidden');
+            if (!isAdminMode) btnLock.classList.remove('hidden');
+            else btnLock.classList.add('hidden');
+            btnExport.classList.remove('hidden');
+
+            const startDate = `${startMonth}-01`;
+            const [endY, endM] = endMonth.split('-').map(Number);
+            const lastDay = new Date(endY, endM, 0).getDate();
+            const endDate = `${endMonth}-${String(lastDay).padStart(2, '0')}`;
+
+            let records = [];
+            let notes = [];
+
+            if (isConnected) {
+                const [snapAtt, snapNotes] = await Promise.all([
+                    firestoreDb.collection('elektif_attendance').where('class_id', '==', group.id).get(),
+                    firestoreDb.collection('elektif_notes').where('class_id', '==', group.id).get()
+                ]);
+                records = snapAtt.docs
+                    .map(d => d.data())
+                    .filter(r => r.date >= startDate && r.date <= endDate);
+                notes = snapNotes.docs
+                    .map(d => d.data())
+                    .filter(n => n.date >= startDate && n.date <= endDate)
+                    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            } else {
+                records = demoAttendance.filter(a => a.class_id === group.id && a.date >= startDate && a.date <= endDate);
+                notes = demoNotes.filter(n => n.class_id === group.id && n.date >= startDate && n.date <= endDate);
+            }
+
+            const groupStudents = getSortedGroupStudents(group.id);
+            lastRecapExportRows = [];
+
+            if (!groupStudents.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada siswa di kelompok ini.</td></tr>`;
+            } else {
+                tbody.innerHTML = groupStudents.map(s => {
+                    const sRecs = records.filter(r => r.student_id === s.id);
+                    const h = sRecs.filter(r => r.status === 'hadir').length;
+                    const i = sRecs.filter(r => r.status === 'izin').length;
+                    const sk = sRecs.filter(r => r.status === 'sakit').length;
+                    const a = sRecs.filter(r => r.status === 'alpha').length;
+                    const total = h + i + sk + a;
+                    const pct = total > 0 ? Math.round((h / total) * 100) : 0;
+
+                    lastRecapExportRows.push({
+                        name: s.name,
+                        gender: s.gender || '-',
+                        grade_class: s.grade_class || '-',
+                        hadir: h, izin: i, sakit: sk, alpha: a, pct
+                    });
+
+                    return `
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="px-4 py-3">
+                            <div class="font-bold text-slate-800">${escapeHtml(s.name)}</div>
+                            <div class="text-[11px] text-slate-500">${escapeHtml(s.gender || '-')} • Kelas ${escapeHtml(s.grade_class || '-')}</div>
+                        </td>
+                        <td class="px-2 py-3 text-center font-bold text-emerald-600">${h}</td>
+                        <td class="px-2 py-3 text-center font-bold text-amber-600">${i}</td>
+                        <td class="px-2 py-3 text-center font-bold text-sky-600">${sk}</td>
+                        <td class="px-2 py-3 text-center font-bold text-rose-600">${a}</td>
+                        <td class="px-3 py-3 text-right font-bold text-indigo-700">${pct}%</td>
+                    </tr>`;
+                }).join('');
+            }
+
+            const validNotes = notes.filter(n => n.note && n.note.trim() !== '');
+            notesContainer.innerHTML = validNotes.length
+                ? validNotes.map(n => `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs space-y-1">
+                        <div class="font-bold text-indigo-700">${escapeHtml(n.date)}</div>
+                        <div class="text-slate-700 leading-relaxed">${escapeHtml(n.note)}</div>
+                    </div>`).join('')
+                : `<p class="text-xs text-slate-400">Belum ada catatan latihan pada periode ini.</p>`;
+        }
+
+        function exportRekapCSV() {
+            const group = getSelectedGroup('rekap');
+            const startMonth = document.getElementById('input-bulan-rekap-start').value;
+            const endMonth = document.getElementById('input-bulan-rekap-end').value;
+
+            if (!group || !isBranchAuthorized(group.branch) || !lastRecapExportRows.length) {
+                showToast('Tidak ada data rekap atau akses cabang terkunci.', 'error');
+                return;
+            }
+
+            const lines = [
+                ['Nama Siswa', 'Jenis Kelamin', 'Kelas', 'Hadir', 'Izin', 'Sakit', 'Alpha', 'Persentase (%)'].join(','),
+                ...lastRecapExportRows.map(r => [
+                    `"${r.name.replace(/"/g, '""')}"`,
+                    r.gender,
+                    `"${r.grade_class}"`,
+                    r.hadir, r.izin, r.sakit, r.alpha, `${r.pct}%`
+                ].join(','))
+            ];
+
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Rekap_${group.branch}_${group.day_group}_${startMonth}_sd_${endMonth}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // =========================================================================
+        // HALAMAN 3: PENILAIAN SEMESTER & TEMPLATE SPREADSHEET
+        // =========================================================================
+        async function onGradeFilterChange() {
+            const group = getSelectedGroup('nilai');
+            const coachLabel = document.getElementById('nilai-coach-label');
+            const lockBadge = document.getElementById('nilai-lock-badge');
+            const authGate = document.getElementById('nilai-auth-gate');
+            const contentArea = document.getElementById('nilai-content-area');
+            const btnLock = document.getElementById('btn-lock-nilai');
+            const btnTemplate = document.getElementById('btn-template-nilai');
+            const btnImport = document.getElementById('btn-import-nilai');
+            const btnExport = document.getElementById('btn-export-nilai-rekap');
+
+            coachLabel.textContent = group ? `Pelatih: ${group.coach_name || '-'}` : 'Pelatih: -';
+
+            if (!group) {
+                authGate.classList.add('hidden');
+                contentArea.classList.remove('hidden');
+                lockBadge.textContent = '-';
+                btnTemplate.classList.add('hidden');
+                btnImport.classList.add('hidden');
+                btnExport.classList.add('hidden');
+                document.getElementById('nilai-preview-body').innerHTML = `<tr><td colspan="11" class="p-6 text-center text-slate-400">Pilih cabang dan kelompok hari terlebih dahulu.</td></tr>`;
+                return;
+            }
+
+            const unlocked = isBranchAuthorized(group.branch);
+
+            if (!unlocked) {
+                lockBadge.textContent = 'Terkunci (Khusus Pelatih Cabang)';
+                lockBadge.className = 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]';
+                document.getElementById('gate-branch-name').textContent = group.branch;
+                document.getElementById('gate-branch-name-2').textContent = group.branch;
+                document.getElementById('gate-coach-name').textContent = group.coach_name || '-';
+                authGate.classList.remove('hidden');
+                contentArea.classList.add('hidden');
+                btnLock.classList.add('hidden');
+                btnTemplate.classList.add('hidden');
+                btnImport.classList.add('hidden');
+                btnExport.classList.add('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            lockBadge.textContent = isAdminMode ? 'Akses Admin' : `Terverifikasi (${group.branch})`;
+            lockBadge.className = 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]';
+            authGate.classList.add('hidden');
+            contentArea.classList.remove('hidden');
+            if (!isAdminMode) btnLock.classList.remove('hidden');
+            else btnLock.classList.add('hidden');
+            btnTemplate.classList.remove('hidden');
+            btnImport.classList.remove('hidden');
+            btnExport.classList.remove('hidden');
+
+            await loadBranchGradesData();
+        }
+
+        async function loadBranchGradesData() {
+            const group = getSelectedGroup('nilai');
+            const assessmentType = document.getElementById('select-jenis-nilai').value;
+            if (!group) return;
+
+            currentGradesMap = {};
+            if (isConnected) {
+                const snapGrades = await firestoreDb.collection('elektif_grades')
+                    .where('class_id', '==', group.id)
+                    .where('assessment_type', '==', assessmentType)
+                    .get();
+                snapGrades.forEach(doc => {
+                    const r = doc.data();
+                    currentGradesMap[r.student_id] = [r.n1, r.n2, r.n3, r.n4, r.n5, r.n6];
+                });
+            } else {
+                demoGrades
+                    .filter(g => g.class_id === group.id && g.assessment_type === assessmentType)
+                    .forEach(g => {
+                        currentGradesMap[g.student_id] = [g.n1, g.n2, g.n3, g.n4, g.n5, g.n6];
+                    });
+            }
+
+            renderGradesTable();
+        }
+
+        function computeGradeStats(arr) {
+            const nums = (arr || []).map(v => parseFloat(v)).filter(v => !isNaN(v));
+            if (!nums.length) return { avg: '-', pred: '-' };
+            const avgVal = nums.reduce((a, b) => a + b, 0) / nums.length;
+            const avg = avgVal.toFixed(1);
+            let pred = 'D';
+            if (avgVal >= 90) pred = 'A';
+            else if (avgVal >= 80) pred = 'B';
+            else if (avgVal >= 70) pred = 'C';
+            return { avg, pred };
+        }
+
+        function renderGradesTable() {
+            const group = getSelectedGroup('nilai');
+            const tbody = document.getElementById('nilai-preview-body');
+            const searchInput = document.getElementById('input-search-nilai');
+            const clearBtn = document.getElementById('btn-clear-search-nilai');
+            const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+            if (!group) return;
+
+            if (clearBtn) {
+                if (query) clearBtn.classList.remove('hidden');
+                else clearBtn.classList.add('hidden');
+            }
+
+            const groupStudents = getSortedGroupStudents(group.id);
+            if (!groupStudents.length) {
+                tbody.innerHTML = `<tr><td colspan="11" class="p-6 text-center text-slate-400">Belum ada siswa di kelompok ini.</td></tr>`;
+                return;
+            }
+
+            const indexedStudents = groupStudents.map((s, idx) => ({ s, idx }));
+            const filteredStudents = query
+                ? indexedStudents.filter(({ s }) =>
+                    (s.name || '').toLowerCase().includes(query) ||
+                    (s.grade_class || '').toLowerCase().includes(query)
+                )
+                : indexedStudents;
+
+            if (!filteredStudents.length) {
+                tbody.innerHTML = `<tr><td colspan="11" class="p-6 text-center text-slate-400">Tidak ada siswa yang cocok dengan pencarian "<b>${escapeHtml(query)}</b>".</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filteredStudents.map(({ s, idx }) => {
+                const vals = currentGradesMap[s.id] || ['', '', '', '', '', ''];
+                const { avg, pred } = computeGradeStats(vals);
+
+                const inputsHtml = [0, 1, 2, 3, 4, 5].map(i => {
+                    const v = (vals[i] !== null && vals[i] !== undefined) ? vals[i] : '';
+                    return `<td class="px-1 py-2 text-center">
+                        <input type="number" min="0" max="100" value="${v}" onchange="onGradeCellInput('${s.id}', ${i}, this.value)" class="w-12 bg-slate-50 border border-slate-300 rounded-lg p-1 text-center text-xs font-semibold focus:ring-2 focus:ring-indigo-500">
+                    </td>`;
+                }).join('');
+
+                return `
+                <tr class="hover:bg-slate-50/70">
+                    <td class="px-3 py-2 text-slate-500">${idx + 1}</td>
+                    <td class="px-3 py-2 font-bold text-slate-800">${escapeHtml(s.name)}</td>
+                    <td class="px-2 py-2 text-slate-600">${escapeHtml(s.grade_class || '-')}</td>
+                    ${inputsHtml}
+                    <td id="grade-avg-${s.id}" class="px-2.5 py-2 text-center font-bold text-indigo-700">${avg}</td>
+                    <td id="grade-pred-${s.id}" class="px-2.5 py-2 text-center font-bold text-slate-700">${pred}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function onGradeCellInput(studentId, colIdx, rawVal) {
+            if (!currentGradesMap[studentId]) {
+                currentGradesMap[studentId] = [null, null, null, null, null, null];
+            }
+            const parsed = rawVal === '' ? null : Math.max(0, Math.min(100, parseFloat(rawVal)));
+            currentGradesMap[studentId][colIdx] = parsed;
+
+            const { avg, pred } = computeGradeStats(currentGradesMap[studentId]);
+            const avgEl = document.getElementById(`grade-avg-${studentId}`);
+            const predEl = document.getElementById(`grade-pred-${studentId}`);
+            if (avgEl) avgEl.textContent = avg;
+            if (predEl) predEl.textContent = pred;
+        }
+
+        async function saveBranchGrades() {
+            const group = getSelectedGroup('nilai');
+            const assessmentType = document.getElementById('select-jenis-nilai').value;
+            if (!group || !isBranchAuthorized(group.branch)) {
+                showToast('Anda tidak memiliki izin menyimpan nilai cabang ini!', 'error');
+                return;
+            }
+
+            const groupStudents = getSortedGroupStudents(group.id);
+            const rows = groupStudents.map(s => {
+                const arr = currentGradesMap[s.id] || [null, null, null, null, null, null];
+                return {
+                    student_id: s.id,
+                    class_id: group.id,
+                    assessment_type: assessmentType,
+                    n1: arr[0] ?? null,
+                    n2: arr[1] ?? null,
+                    n3: arr[2] ?? null,
+                    n4: arr[3] ?? null,
+                    n5: arr[4] ?? null,
+                    n6: arr[5] ?? null
+                };
+            });
+
+            if (isConnected) {
+                try {
+                    const batch = firestoreDb.batch();
+                    const safeType = assessmentType.replace(/\s+/g, '_');
+                    rows.forEach(r => {
+                        const docRef = firestoreDb.collection('elektif_grades').doc(`${r.student_id}_${safeType}`);
+                        batch.set(docRef, r, { merge: true });
+                    });
+                    await batch.commit();
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal menyimpan nilai ke Firebase Firestore!', 'error');
+                    return;
+                }
+            } else {
+                demoGrades = demoGrades.filter(g => !(g.class_id === group.id && g.assessment_type === assessmentType));
+                demoGrades.push(...rows);
+            }
+
+            showToast('Nilai siswa berhasil disimpan ke Firebase!');
+        }
+
+        function downloadGradeTemplate() {
+            const group = getSelectedGroup('nilai');
+            const assessmentType = document.getElementById('select-jenis-nilai').value;
+            if (!group || !isBranchAuthorized(group.branch)) {
+                showToast('Buka akses cabang terlebih dahulu dengan PIN Cabang!', 'error');
+                return;
+            }
+
+            const groupStudents = getSortedGroupStudents(group.id);
+            const rowsHtml = groupStudents.map((s, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${escapeHtml(s.name)}</td>
+                    <td>${escapeHtml(s.grade_class || '-')}</td>
+                    <td></td><td></td><td></td><td></td><td></td><td></td>
+                </tr>`).join('');
+
+            const htmlTable = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+                <head><meta charset="UTF-8"></head>
+                <body>
+                    <h3>${escapeHtml(assessmentType)} - Elektif ${escapeHtml(group.branch)} (${escapeHtml(group.day_group)})</h3>
+                    <p>Pelatih: ${escapeHtml(group.coach_name || '-')}</p>
+                    <table border="1">
+                        <thead>
+                            <tr>
+                                <th>No</th><th>Nama Siswa</th><th>Kelas</th>
+                                <th>Nilai 1</th><th>Nilai 2</th><th>Nilai 3</th>
+                                <th>Nilai 4</th><th>Nilai 5</th><th>Nilai 6</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </body>
+                </html>`;
+
+            const blob = new Blob([htmlTable], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Template_${assessmentType.replace(/\s+/g, '_')}_${group.branch}_${group.day_group}.xls`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadGradeRecap() {
+            const group = getSelectedGroup('nilai');
+            const assessmentType = document.getElementById('select-jenis-nilai').value;
+            if (!group || !isBranchAuthorized(group.branch)) return;
+
+            const groupStudents = getSortedGroupStudents(group.id);
+            const rowsHtml = groupStudents.map((s, i) => {
+                const arr = currentGradesMap[s.id] || ['', '', '', '', '', ''];
+                const { avg, pred } = computeGradeStats(arr);
+                return `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${escapeHtml(s.name)}</td>
+                    <td>${escapeHtml(s.grade_class || '-')}</td>
+                    <td>${arr[0] ?? ''}</td><td>${arr[1] ?? ''}</td><td>${arr[2] ?? ''}</td>
+                    <td>${arr[3] ?? ''}</td><td>${arr[4] ?? ''}</td><td>${arr[5] ?? ''}</td>
+                    <td>${avg}</td><td>${pred}</td>
+                </tr>`;
+            }).join('');
+
+            const htmlTable = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+                <head><meta charset="UTF-8"></head>
+                <body>
+                    <h3>Rekap ${escapeHtml(assessmentType)} - Elektif ${escapeHtml(group.branch)} (${escapeHtml(group.day_group)})</h3>
+                    <p>Pelatih: ${escapeHtml(group.coach_name || '-')}</p>
+                    <table border="1">
+                        <thead>
+                            <tr>
+                                <th>No</th><th>Nama Siswa</th><th>Kelas</th>
+                                <th>Nilai 1</th><th>Nilai 2</th><th>Nilai 3</th>
+                                <th>Nilai 4</th><th>Nilai 5</th><th>Nilai 6</th>
+                                <th>Rata-Rata</th><th>Predikat</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </body>
+                </html>`;
+
+            const blob = new Blob([htmlTable], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Rekap_${assessmentType.replace(/\s+/g, '_')}_${group.branch}_${group.day_group}.xls`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function handleImportGradesCSV(event) {
+            const file = event.target.files[0];
+            const group = getSelectedGroup('nilai');
+            if (!file || !group || !isBranchAuthorized(group.branch)) {
+                showToast('Buka akses cabang terlebih dahulu sebelum import nilai!', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const groupStudents = students.filter(s => s.class_id === group.id);
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = e.target.result;
+                const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                let matchedCount = 0;
+
+                lines.forEach(line => {
+                    const sep = line.includes(';') ? ';' : ',';
+                    const cols = line.split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+                    if (cols.length < 3) return;
+
+                    const hasNoCol = !isNaN(parseInt(cols[0], 10)) && cols.length >= 4;
+                    const studentName = hasNoCol ? cols[1] : cols[0];
+                    const gradeStartIdx = hasNoCol ? 3 : 2;
+
+                    if (!studentName || studentName.toLowerCase().includes('nama siswa')) return;
+
+                    const foundStudent = groupStudents.find(
+                        s => s.name.toLowerCase() === studentName.toLowerCase()
+                    );
+                    if (!foundStudent) return;
+
+                    const parsedGrades = [0, 1, 2, 3, 4, 5].map(offset => {
+                        const raw = cols[gradeStartIdx + offset];
+                        if (raw === undefined || raw === '') return null;
+                        const num = parseFloat(raw.replace(',', '.'));
+                        return isNaN(num) ? null : Math.max(0, Math.min(100, num));
+                    });
+
+                    currentGradesMap[foundStudent.id] = parsedGrades;
+                    matchedCount++;
+                });
+
+                if (!matchedCount) {
+                    showToast('Tidak ada nama siswa yang cocok di file CSV. Pastikan menyimpan file Excel sebagai CSV.', 'error');
+                } else {
+                    renderGradesTable();
+                    showToast(`Berhasil memuat nilai ${matchedCount} siswa! Klik "Simpan Nilai" untuk menyimpan.`);
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // =========================================================================
+        // HALAMAN 4: DASHBOARD PANTAU HARI INI (KHUSUS ADMIN / PIC)
+        // =========================================================================
+        function onMonitorDateChange() {
+            const dateVal = document.getElementById('input-tanggal-pantau').value;
+            if (dateVal) {
+                const [y, m, d] = dateVal.split('-').map(Number);
+                const dayName = getIndonesianDayName(new Date(y, m - 1, d));
+                if (['Senin', 'Selasa', 'Rabu', 'Jumat'].includes(dayName)) {
+                    document.getElementById('select-hari-pantau').value = dayName;
+                }
+            }
+            renderMonitoringDashboard();
+        }
+
+        async function renderMonitoringDashboard() {
+            const dateVal = document.getElementById('input-tanggal-pantau').value;
+            const dayFilter = document.getElementById('select-hari-pantau').value;
+            const container = document.getElementById('monitor-groups-list');
+            if (!container) return;
+
+            const filteredGroups = dayFilter === 'ALL'
+                ? classes
+                : classes.filter(c => c.day_group === dayFilter);
+
+            let attRows = [];
+            let noteRows = [];
+
+            if (isConnected) {
+                const [snapAtt, snapNotes] = await Promise.all([
+                    firestoreDb.collection('elektif_attendance').where('date', '==', dateVal).get(),
+                    firestoreDb.collection('elektif_notes').where('date', '==', dateVal).get()
+                ]);
+                attRows = snapAtt.docs.map(d => d.data());
+                noteRows = snapNotes.docs.map(d => d.data());
+            } else {
+                attRows = demoAttendance.filter(a => a.date === dateVal);
+                noteRows = demoNotes.filter(n => n.date === dateVal);
+            }
+
+            let doneCount = 0;
+            let pendingCount = 0;
+
+            if (!filteredGroups.length) {
+                document.getElementById('monitor-total-groups').textContent = '0';
+                document.getElementById('monitor-done-groups').textContent = '0';
+                document.getElementById('monitor-pending-groups').textContent = '0';
+                container.innerHTML = `<div class="bg-white p-6 rounded-2xl text-center text-sm text-slate-400 border border-slate-200/80">Tidak ada jadwal kelompok elektif pada filter hari ini.</div>`;
+                return;
+            }
+
+            container.innerHTML = filteredGroups.map(g => {
+                const gStudents = students.filter(s => s.class_id === g.id);
+                const gAtt = attRows.filter(a => a.class_id === g.id);
+                const gNote = noteRows.find(n => n.class_id === g.id);
+                const isDone = gAtt.length > 0;
+
+                if (isDone) doneCount++;
+                else pendingCount++;
+
+                const h = gAtt.filter(a => a.status === 'hadir').length;
+                const i = gAtt.filter(a => a.status === 'izin').length;
+                const sk = gAtt.filter(a => a.status === 'sakit').length;
+                const a = gAtt.filter(a => a.status === 'alpha').length;
+
+                return `
+                <div class="bg-white p-4 rounded-2xl shadow-sm border ${isDone ? 'border-emerald-200' : 'border-rose-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center space-x-2">
+                            <span class="font-bold text-sm text-slate-800">${escapeHtml(g.branch)}</span>
+                            <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold">${escapeHtml(g.day_group)}</span>
+                            ${isDone
+                                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Sudah Absen</span>`
+                                : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">Belum Absen</span>`}
+                        </div>
+                        <div class="text-xs text-slate-500">
+                            Pelatih: <b class="text-slate-700">${escapeHtml(g.coach_name || '-')}</b> • Terdaftar: <b>${gStudents.length}</b> siswa
+                        </div>
+                        ${isDone ? `
+                        <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+                            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">H: ${h}</span>
+                            <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold">I: ${i}</span>
+                            <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-semibold">S: ${sk}</span>
+                            <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-semibold">A: ${a}</span>
+                        </div>` : ''}
+                        ${gNote && gNote.note ? `<div class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg mt-1">Catatan: ${escapeHtml(gNote.note)}</div>` : ''}
+                    </div>
+                    <div class="flex items-center space-x-2 shrink-0">
+                        <button onclick="jumpToBranchFromMonitor('${escapeHtml(g.branch)}', '${escapeHtml(g.day_group)}', '${dateVal}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition">
+                            Lihat Detail
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            document.getElementById('monitor-total-groups').textContent = filteredGroups.length;
+            document.getElementById('monitor-done-groups').textContent = doneCount;
+            document.getElementById('monitor-pending-groups').textContent = pendingCount;
+        }
+
+        function jumpToBranchFromMonitor(branch, dayGroup, dateVal) {
+            document.getElementById('select-cabang-absen').value = branch;
+            populateDayDropdown('absen');
+            document.getElementById('select-hari-absen').value = dayGroup;
+            document.getElementById('input-tanggal-absen').value = dateVal;
+            switchTab('absen');
+        }
+
+        // =========================================================================
+        // HALAMAN 5: KELOLA CABANG, PIN CABANG & IMPORT CSV (KHUSUS ADMIN)
+        // =========================================================================
+        function renderManageGroups() {
+            const container = document.getElementById('manage-groups-list');
+            if (!container) return;
+            if (!classes.length) {
+                container.innerHTML = `<p class="text-xs text-slate-400">Belum ada kelompok elektif.</p>`;
+                return;
+            }
+            container.innerHTML = classes.map(c => `
+                <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70 text-xs">
+                    <div>
+                        <span class="font-bold text-slate-800">${escapeHtml(c.branch)}</span>
+                        <span class="text-indigo-600 font-semibold ml-1">(${escapeHtml(c.day_group)})</span>
+                        <span class="text-slate-500 ml-2">• Pelatih: ${escapeHtml(c.coach_name || '-')}</span>
+                    </div>
+                    <button onclick="deleteGroup('${c.id}')" class="text-rose-600 hover:text-rose-800 font-semibold px-2 py-1">Hapus</button>
+                </div>`).join('');
+        }
+
+        async function addNewGroup() {
+            const branch = document.getElementById('input-new-branch').value.trim();
+            const dayGroup = document.getElementById('select-new-day').value;
+            const coachName = document.getElementById('input-new-coach').value.trim() || '-';
+
+            if (!branch) {
+                showToast('Nama cabang wajib diisi!', 'error');
+                return;
+            }
+
+            if (isConnected) {
+                try {
+                    const existingPin = getPinForBranch(branch) || DEFAULT_BRANCH_PIN;
+                    await firestoreDb.collection('elektif_classes').add({
+                        branch,
+                        day_group: dayGroup,
+                        coach_name: coachName,
+                        branch_pin: existingPin,
+                        created_at: new Date().toISOString()
+                    });
+                    await fetchAllMasterData();
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal menambah kelompok ke Firebase!', 'error');
+                    return;
+                }
+            } else {
+                demoClasses.push({ id: 'c_' + Date.now(), branch, day_group: dayGroup, coach_name: coachName, branch_pin: DEFAULT_BRANCH_PIN });
+                useDemoData();
+            }
+
+            document.getElementById('input-new-branch').value = '';
+            document.getElementById('input-new-coach').value = '';
+            showToast('Kelompok elektif berhasil ditambahkan!');
+        }
+
+        async function deleteGroup(groupId) {
+            if (isConnected) {
+                try {
+                    await firestoreDb.collection('elektif_classes').doc(groupId).delete();
+                    await fetchAllMasterData();
+                } catch (err) {
+                    showToast('Gagal menghapus kelompok!', 'error');
+                    return;
+                }
+            } else {
+                demoClasses = demoClasses.filter(c => c.id !== groupId);
+                demoStudents = demoStudents.filter(s => s.class_id !== groupId);
+                useDemoData();
+            }
+            showToast('Kelompok dihapus');
+        }
+
+        function renderManageBranchPins() {
+            const container = document.getElementById('manage-branch-pins-list');
+            if (!container) return;
+            const branches = [...new Set(classes.map(c => c.branch))];
+
+            if (!branches.length) {
+                container.innerHTML = `<p class="text-xs text-slate-400">Tambahkan cabang terlebih dahulu.</p>`;
+                return;
+            }
+
+            container.innerHTML = branches.map(b => {
+                const currentPin = getPinForBranch(b);
+                return `
+                <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs gap-2">
+                    <span class="font-bold text-slate-800">${escapeHtml(b)}</span>
+                    <div class="flex items-center space-x-1.5">
+                        <input type="text" id="pin-input-${escapeHtml(b)}" value="${escapeHtml(currentPin)}" class="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1 text-center font-bold">
+                        <button onclick="saveBranchPin('${escapeHtml(b)}')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-2.5 py-1 rounded-lg">Simpan</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        async function saveBranchPin(branchName) {
+            const input = document.getElementById(`pin-input-${branchName}`);
+            const newPin = input ? input.value.trim() : '';
+            if (!newPin || newPin === '****') {
+                showToast('Masukkan PIN baru yang valid!', 'error');
+                return;
+            }
+
+            if (isConnected) {
+                try {
+                    const snap = await firestoreDb.collection('elektif_classes').where('branch', '==', branchName).get();
+                    const batch = firestoreDb.batch();
+                    snap.forEach(doc => {
+                        batch.update(doc.ref, { branch_pin: newPin });
+                    });
+                    await batch.commit();
+                    adminBranchPinsCache[branchName] = newPin;
+                } catch (err) {
+                    showToast('Gagal menyinkronkan PIN cabang ke Firebase!', 'error');
+                    return;
+                }
+            } else {
+                demoClasses.forEach(c => {
+                    if (c.branch === branchName) c.branch_pin = newPin;
+                });
+            }
+            showToast(`PIN cabang ${branchName} berhasil diperbarui di Firebase!`);
+        }
+
+        function renderManageStudents() {
+            const container = document.getElementById('manage-students-list');
+            const group = getSelectedGroup('manage');
+            if (!container) return;
+
+            if (!group) {
+                container.innerHTML = `<p class="text-xs text-slate-400 py-2">Pilih cabang dan kelompok hari tujuan.</p>`;
+                return;
+            }
+
+            const groupStudents = getSortedGroupStudents(group.id);
+            if (!groupStudents.length) {
+                container.innerHTML = `<p class="text-xs text-slate-400 py-2">Belum ada siswa di kelompok ${escapeHtml(group.branch)} (${escapeHtml(group.day_group)}).</p>`;
+                return;
+            }
+
+            container.innerHTML = groupStudents.map((s, idx) => `
+                <div class="flex items-center justify-between py-2 text-xs">
+                    <div>
+                        <span class="font-bold text-slate-800">${idx + 1}. ${escapeHtml(s.name)}</span>
+                        <span class="text-slate-500 ml-1.5">(${escapeHtml(s.gender || 'L')} • Kelas ${escapeHtml(s.grade_class || '-')})</span>
+                    </div>
+                    <button onclick="deleteStudent('${s.id}')" class="text-rose-600 hover:text-rose-800 font-semibold px-2 py-1">Hapus</button>
+                </div>`).join('');
+        }
+
+        async function addNewStudent() {
+            const group = getSelectedGroup('manage');
+            const name = document.getElementById('input-new-student-name').value.trim();
+            const gender = document.getElementById('select-new-student-gender').value;
+            const gradeClass = document.getElementById('input-new-student-class').value.trim() || '-';
+
+            if (!group) {
+                showToast('Pilih cabang dan kelompok hari tujuan terlebih dahulu!', 'error');
+                return;
+            }
+            if (!name) {
+                showToast('Nama siswa wajib diisi!', 'error');
+                return;
+            }
+
+            if (isConnected) {
+                try {
+                    await firestoreDb.collection('elektif_students').add({
+                        class_id: group.id,
+                        name,
+                        gender,
+                        grade_class: gradeClass,
+                        created_at: new Date().toISOString()
+                    });
+                    await fetchAllMasterData();
+                } catch (err) {
+                    showToast('Gagal menambah siswa ke Firebase!', 'error');
+                    return;
+                }
+            } else {
+                demoStudents.push({ id: 's_' + Date.now(), class_id: group.id, name, gender, grade_class: gradeClass });
+                useDemoData();
+            }
+
+            document.getElementById('input-new-student-name').value = '';
+            document.getElementById('input-new-student-class').value = '';
+            showToast('Siswa berhasil ditambahkan!');
+        }
+
+        async function deleteStudent(studentId) {
+            if (isConnected) {
+                try {
+                    await firestoreDb.collection('elektif_students').doc(studentId).delete();
+                    await fetchAllMasterData();
+                } catch (err) {
+                    showToast('Gagal menghapus siswa!', 'error');
+                    return;
+                }
+            } else {
+                demoStudents = demoStudents.filter(s => s.id !== studentId);
+                useDemoData();
+            }
+            showToast('Siswa dihapus');
+        }
+
+        function downloadStudentCSVTemplate() {
+            const csv = 'Nama Siswa,Jenis Kelamin (L/P),Kelas\nBudi Santoso,L,10A\nSiti Aminah,P,11B\n';
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Template_Import_Siswa_Elektif.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function handleImportStudentsCSV(event) {
+            const file = event.target.files[0];
+            const group = getSelectedGroup('manage');
+            if (!file || !group) {
+                showToast('Pilih cabang dan hari tujuan sebelum import CSV!', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const text = e.target.result;
+                const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                const newRows = [];
+
+                lines.forEach((line, idx) => {
+                    const sep = line.includes(';') ? ';' : ',';
+                    const cols = line.split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+                    if (idx === 0 && cols[0].toLowerCase().includes('nama')) return;
+                    if (!cols[0]) return;
+
+                    const rawGender = (cols[1] || 'L').toUpperCase();
+                    const gender = rawGender.startsWith('P') ? 'P' : 'L';
+                    const gradeClass = cols[2] || '-';
+
+                    newRows.push({
+                        class_id: group.id,
+                        name: cols[0],
+                        gender,
+                        grade_class: gradeClass
+                    });
+                });
+
+                if (!newRows.length) {
+                    showToast('File CSV kosong atau format tidak sesuai.', 'error');
+                    return;
+                }
+
+                if (isConnected) {
+                    try {
+                        const batch = firestoreDb.batch();
+                        newRows.forEach(r => {
+                            const docRef = firestoreDb.collection('elektif_students').doc();
+                            batch.set(docRef, { ...r, created_at: new Date().toISOString() });
+                        });
+                        await batch.commit();
+                        await fetchAllMasterData();
+                    } catch (err) {
+                        showToast('Gagal import CSV ke Firebase!', 'error');
+                        return;
+                    }
+                } else {
+                    newRows.forEach((r, i) => demoStudents.push({ id: `s_imp_${Date.now()}_${i}`, ...r }));
+                    useDemoData();
+                }
+
+                showToast(`Berhasil mengimpor ${newRows.length} siswa!`);
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // =========================================================================
+        // KONTAK WHATSAPP 4 PIC ELEKTIF & PENGATURAN SUPABASE (ADMIN)
+        // =========================================================================
+        function getPicsSchedule() {
+            if (syncedPicsSchedule) return syncedPicsSchedule;
+            try {
+                const stored = JSON.parse(localStorage.getItem('eb_pics_schedule') || 'null');
+                return stored || EMBEDDED_PICS;
+            } catch (e) {
+                return EMBEDDED_PICS;
+            }
+        }
+
+        function updateActivePicDisplay() {
+            const group = getSelectedGroup('absen');
+            const label = document.getElementById('pic-day-label');
+            if (!label) return;
+            if (!group) {
+                label.textContent = '-';
+                return;
+            }
+            const pics = getPicsSchedule();
+            const picInfo = pics[group.day_group];
+            label.textContent = picInfo && picInfo.name ? `${picInfo.name} (${group.day_group})` : `PIC ${group.day_group}`;
+        }
+
+        function normalizeWaNumber(raw) {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+            return digits;
+        }
+
+        function contactPicWhatsApp() {
+            const group = getSelectedGroup('absen') || getSelectedGroup('rekap') || getSelectedGroup('nilai');
+            const day = group ? group.day_group : 'Senin';
+            const branch = group ? group.branch : '-';
+            const coach = group ? (group.coach_name || '-') : '-';
+            const dateVal = document.getElementById('input-tanggal-absen').value;
+
+            const pics = getPicsSchedule();
+            const picInfo = pics[day] || {};
+            const waNumber = normalizeWaNumber(picInfo.wa);
+
+            if (!waNumber) {
+                showToast(`Nomor WA PIC hari ${day} belum diatur oleh Admin.`, 'error');
+                return;
+            }
+
+            const msg = `Halo ${picInfo.name || 'PIC Elektif'} (PIC Hari ${day}), saya ${coach} pelatih elektif ${branch} SMA Santa Laurensia (${dateVal}) ingin koordinasi terkait kegiatan elektif.`;
+            window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function openSettingsModal() {
+            if (!isAdminMode) return;
+            const rawSaved = localStorage.getItem('eb_fb_config') || EMBEDDED_FIREBASE_CONFIG;
+            document.getElementById('input-supabase-url').previousElementSibling.textContent = 'Firebase Config (Tempel firebaseConfig dari Firebase Console)';
+            document.getElementById('input-supabase-url').placeholder = '{"apiKey":"AIzaSy...","authDomain":"...","projectId":"..."}';
+            document.getElementById('input-supabase-url').value = rawSaved;
+
+            // Sembunyikan input key terpisah karena Firebase memakai satu objek firebaseConfig
+            const keyWrapper = document.getElementById('input-supabase-key').parentElement;
+            if (keyWrapper) keyWrapper.classList.add('hidden');
+
+            document.getElementById('input-new-admin-pin').value = '';
+
+            const pics = getPicsSchedule();
+            ['Senin', 'Selasa', 'Rabu', 'Jumat'].forEach(day => {
+                document.getElementById(`input-pic-name-${day}`).value = (pics[day] && pics[day].name) || '';
+                document.getElementById(`input-pic-wa-${day}`).value = (pics[day] && pics[day].wa) || '';
+            });
+
+            document.getElementById('modal-settings').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('modal-settings').classList.add('hidden');
+        }
+
+        async function saveSupabaseConfig() {
+            const rawConfigInput = document.getElementById('input-supabase-url').value.trim();
+            const newAdminPin = document.getElementById('input-new-admin-pin').value.trim();
+
+            if (newAdminPin && !isConnected) {
+                localStorage.setItem('eb_admin_pin', newAdminPin);
+            }
+
+            const picsObj = {};
+            ['Senin', 'Selasa', 'Rabu', 'Jumat'].forEach(day => {
+                picsObj[day] = {
+                    name: document.getElementById(`input-pic-name-${day}`).value.trim() || `PIC ${day}`,
+                    wa: document.getElementById(`input-pic-wa-${day}`).value.trim()
+                };
+            });
+            syncedPicsSchedule = picsObj;
+            localStorage.setItem('eb_pics_schedule', JSON.stringify(picsObj));
+            updateActivePicDisplay();
+
+            if (rawConfigInput) {
+                const parsedObj = parseFirebaseConfigInput(rawConfigInput);
+                if (!parsedObj || !parsedObj.apiKey || !parsedObj.projectId) {
+                    showToast('Format Firebase Config tidak valid! Tempel blok { apiKey: "...", projectId: "..." } dari Firebase Console.', 'error');
+                    return;
+                }
+                const compactJson = JSON.stringify(parsedObj);
+                localStorage.setItem('eb_fb_config', compactJson);
+                await initFirebase(parsedObj, false);
+                if (isConnected) {
+                    const settingsPayload = {
+                        pics_schedule: picsObj,
+                        updated_at: new Date().toISOString()
+                    };
+                    if (newAdminPin) {
+                        settingsPayload.admin_pin = newAdminPin;
+                        serverAdminPin = newAdminPin;
+                        activeAdminPinSession = newAdminPin;
+                    }
+                    await firestoreDb.collection('elektif_settings').doc('global').set(settingsPayload, { merge: true });
+                }
+            } else {
+                showToast('Pengaturan PIC & Admin disimpan.');
+            }
+            closeSettingsModal();
+        }
+
+        async function downloadConnectedHtmlFile() {
+            const rawConfigInput = document.getElementById('input-supabase-url').value.trim() || localStorage.getItem('eb_fb_config') || EMBEDDED_FIREBASE_CONFIG;
+            const parsedObj = parseFirebaseConfigInput(rawConfigInput);
+
+            if (!parsedObj || !parsedObj.apiKey || !parsedObj.projectId) {
+                showToast('Tempel Firebase Config terlebih dahulu sebelum mengunduh index.html!', 'error');
+                return;
+            }
+            const compactJson = JSON.stringify(parsedObj);
+
+            const picsObj = {};
+            ['Senin', 'Selasa', 'Rabu', 'Jumat'].forEach(day => {
+                picsObj[day] = {
+                    name: document.getElementById(`input-pic-name-${day}`).value.trim() || `PIC ${day}`,
+                    wa: document.getElementById(`input-pic-wa-${day}`).value.trim()
+                };
+            });
+
+            // Ambil sumber HTML bersih dari dokumen saat ini (sebelum mutasi DOM) bila tersedia
+            let htmlSource = '';
+            try {
+                if (window.location.protocol.startsWith('http')) {
+                    const resp = await fetch(window.location.href, { cache: 'no-store' });
+                    if (resp.ok) htmlSource = await resp.text();
+                }
+            } catch (e) {}
+
+            if (!htmlSource || !htmlSource.includes('EMBEDDED_FIREBASE_CONFIG')) {
+                const clonedDoc = document.documentElement.cloneNode(true);
+                ['modal-coach-guide', 'modal-qr-scanner', 'modal-print-qr', 'modal-admin-login', 'modal-settings'].forEach(id => {
+                    const m = clonedDoc.querySelector(`#${id}`);
+                    if (m) m.classList.add('hidden');
+                });
+                htmlSource = '<!DOCTYPE html>\n' + clonedDoc.outerHTML;
+            }
+
+            htmlSource = htmlSource.replace(
+                /const EMBEDDED_FIREBASE_CONFIG = '[^']*';/,
+                `const EMBEDDED_FIREBASE_CONFIG = '${compactJson.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}';`
+            );
+            htmlSource = htmlSource.replace(
+                /const EMBEDDED_PICS = \{[\s\S]*?\};/,
+                `const EMBEDDED_PICS = ${JSON.stringify(picsObj, null, 12)};`
+            );
+
+            const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8;' });
+            const downloadUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = downloadUrl;
+            a.download = 'index.html';
+            a.click();
+            URL.revokeObjectURL(downloadUrl);
+            showToast('File index.html siap hosting (terkoneksi Firebase) berhasil diunduh!');
+        }
+
+        function copyCoachLink() {
+            const rawConfigInput = document.getElementById('input-supabase-url').value.trim() || localStorage.getItem('eb_fb_config') || EMBEDDED_FIREBASE_CONFIG;
+            const parsedObj = parseFirebaseConfigInput(rawConfigInput);
+            const pics = getPicsSchedule();
+
+            if (!parsedObj || !parsedObj.apiKey || !parsedObj.projectId) {
+                showToast('Masukkan & simpan Firebase Config terlebih dahulu!', 'error');
+                return;
+            }
+
+            if (window.location.protocol === 'blob:' || window.location.protocol === 'file:' || window.location.hostname.includes('usercontent')) {
+                showToast('Upload dulu file index.html ke Cloudflare Pages / Netlify, lalu buka web & klik Salin Link Pelatih!', 'error');
+                return;
+            }
+
+            const baseUrl = window.location.origin + window.location.pathname;
+            const payload = btoa(encodeURIComponent(JSON.stringify({ fb: JSON.stringify(parsedObj), p: pics })));
+            const shareLink = `${baseUrl}#cfg=${payload}`;
+            copyTextToClipboard(shareLink, 'Link Pelatih (terhubung ke Firebase) berhasil disalin!');
+        }
+
+        function copySQLScript() {
+            const sql = document.getElementById('sql-script-box').textContent;
+            copyTextToClipboard(sql, 'Firestore Security Rules berhasil disalin!');
+        }
+
+        // =========================================================================
+        // UTILITAS UMUM
+        // =========================================================================
+        function copyTextToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast(successMsg);
+        }
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const textEl = document.getElementById('toast-message');
+
+            textEl.textContent = msg;
+            if (type === 'error') {
+                icon.setAttribute('data-lucide', 'alert-circle');
+                icon.className = 'w-4 h-4 text-rose-400 shrink-0';
+            } else {
+                icon.setAttribute('data-lucide', 'check-circle-2');
+                icon.className = 'w-4 h-4 text-emerald-400 shrink-0';
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
